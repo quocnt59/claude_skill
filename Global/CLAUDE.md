@@ -7,6 +7,9 @@
 - Luôn thêm `/// <summary>` bằng tiếng Anh cho mọi field và property, mô tả ngắn gọn mục đích sử dụng.
 - Luôn xác nhận trước khi code
 
+## Git Workflow
+- **Tuyệt đối không tự `git commit` hoặc `git push`**. Mọi commit đều phải được người dùng xác nhận trước khi thực hiện.
+
 ## Coding Standards
 - Tuân thủ C# Coding Conventions (PascalCase cho Method/Class, camelCase cho private field với tiền tố '_').
 - Luôn sử dụng Explicit Access Modifiers (ví dụ: `private`, `public`, `protected` thay vì để mặc định).
