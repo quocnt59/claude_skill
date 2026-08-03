@@ -6,19 +6,24 @@
 
 $SourceRoot = "D:\Projects\claude_skill"
 $DestRoot   = "D:\Projects\vn_bombtank_client\bombtank_rework\.claude\skills"
+$SkillGroups = @("BoomXSkill", "Global")
 
-$Mappings = @(
-    @{ Source = "BoomXSkill\create-feature";           Dest = "create-feature" }
-    @{ Source = "BoomXSkill\end-feature";              Dest = "end-feature" }
-    @{ Source = "BoomXSkill\update-feature";           Dest = "update-feature" }
-    @{ Source = "BoomXSkill\worktree";                 Dest = "worktree" }
-    @{ Source = "Global\unity-convention-check";       Dest = "unity-convention-check" }
-    @{ Source = "Global\unity-localization";           Dest = "unity-localization" }
-)
+function Get-SkillMappings {
+    $mappings = @()
+    foreach ($group in $SkillGroups) {
+        $groupPath = Join-Path $SourceRoot $group
+        if (-not (Test-Path $groupPath)) { continue }
+
+        Get-ChildItem -Path $groupPath -Directory | ForEach-Object {
+            $mappings += @{ Source = Join-Path $group $_.Name; Dest = $_.Name }
+        }
+    }
+    return $mappings
+}
 
 function Sync-Skills {
     $timestamp = Get-Date -Format "HH:mm:ss"
-    foreach ($map in $Mappings) {
+    foreach ($map in (Get-SkillMappings)) {
         $src = Join-Path $SourceRoot $map.Source
         $dst = Join-Path $DestRoot $map.Dest
 
