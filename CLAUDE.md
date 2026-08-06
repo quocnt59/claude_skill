@@ -8,7 +8,7 @@
 - Luôn xác nhận trước khi code
 
 ## Git Workflow
-- **Tuyệt đối không tự `git commit` hoặc `git push`**. Mọi commit đều phải được người dùng xác nhận trước khi thực hiện.
+- **Tuyệt đối không tự ý `git commit` hoặc `git push`**. Chỉ thực hiện khi người dùng yêu cầu rõ ràng trong turn hiện tại — không tự suy đoán là "được phép" dù task trước đó đã hoàn thành hay đã từng được đồng ý làm việc tương tự.
 
 ## Coding Standards
 - Tuân thủ C# Coding Conventions (PascalCase cho Method/Class, camelCase cho private field với tiền tố '_').
