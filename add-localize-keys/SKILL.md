@@ -1,7 +1,7 @@
 ---
 name: add-localize-keys
-description: Use when the user asks to "thêm key localize", "kiểm tra hardcode string", "add to string table", or wants to replace hardcoded UI strings with AppLocalize keys in a Unity C# file. Works on any Table in Assets/Localization/StringTables/. Slash-command: `/add-localize-keys [TableName] [file_or_folder]`.
-version: 1.0.0
+description: Use when the user asks to "thêm key localize", "kiểm tra hardcode string", "add to string table", or wants to replace hardcoded UI strings with AppLocalize keys in a Unity C# file. Works on any Table in Assets/Localization/StringTables/. Slash-command: `/add-localize-keys [TableName] [file_or_folder]`, hoặc `/add-localize-keys [git]` để tự quét theo thay đổi git hiện tại.
+version: 1.1.0
 ---
 
 # Add Localize Keys (bombtank_rework)
@@ -15,9 +15,15 @@ Tìm hardcoded string trong file `.cs`, kiểm tra xem đã có trong String Tab
 - `TableName`: tên bảng (PascalCase), ví dụ `Guild`, `School`, `Core`.
 - `file_or_folder`: đường dẫn file `.cs` hoặc folder cần scan. Có thể bỏ qua nếu đã rõ từ ngữ cảnh hội thoại.
 
+**Chế độ git**: `/add-localize-keys git` hoặc `/add-localize-keys [TableName] git` — khi `file_or_folder` là literal `git` (không phân biệt hoa/thường), bỏ qua việc truyền path cụ thể và tự xác định scope từ git working tree (xem Bước 0, Chế độ B). `TableName` ở chế độ này là **optional fallback**, không bắt buộc.
+
 Nếu gọi bằng câu tự nhiên, xác định `TableName` và target từ ngữ cảnh; hỏi nếu chưa rõ.
 
 ## Bước 0 — Xác định scope
+
+Có 2 chế độ, rẽ nhánh theo `target`:
+
+### Chế độ A — file/folder cụ thể (mặc định)
 
 1. Lấy `TableName` và `target` (file/folder) từ args hoặc ngữ cảnh.
 2. Kiểm tra `Assets/Localization/StringTables/<TableName> Shared Data.asset` tồn tại. Nếu không → báo user, dừng.
@@ -26,6 +32,26 @@ Nếu gọi bằng câu tự nhiên, xác định `TableName` và target từ ng
    - `General` / `Core` → `GetStringGeneral(key)` hoặc `GetString(key)`
    - Ngược lại → `GetString(key, LocalizeKey.Table.TABLE_NAME)` hoặc dùng `GetStringFormat` nếu có placeholder `{0}`.
 4. Xác định const namespace trong `LocalizeKey.cs` — tìm `//Table: <TableName>` để locate vị trí thêm.
+5. Chạy tiếp Bước 1 với `target` này, dùng đúng 1 `TableName`.
+
+### Chế độ B — `git` (tự phát hiện scope + table theo từng file)
+
+Dùng khi target là `git`. Quét **toàn bộ working tree** (không chỉ diff), mở rộng sang **file liên quan cùng feature dù không đổi trong git**, và **tự suy đoán TableName riêng cho từng file/feature** — khác hẳn Chế độ A (1 TableName cố định cho cả target).
+
+1. **Lấy danh sách file .cs thay đổi**: chạy `git status --porcelain=v1` tại repo root (`/Users/quocanh/Projects/vn_bombtank_client`, Unity project ở subfolder `bombtank_rework/`). Lấy toàn bộ path có đuôi `.cs`, bao gồm cả staged, unstaged **và untracked** (bỏ qua các file đã bị xoá — status `D`).
+   - Nếu danh sách rỗng → báo user "không có thay đổi .cs nào trong git", dừng.
+2. **Mở rộng sang file liên quan**: với mỗi file thay đổi, xác định **feature root**:
+   - Nếu path khớp `Assets/Features/<Name>/...` → feature root = `Assets/Features/<Name>/`. Gom **toàn bộ file `.cs`** dưới feature root này vào scope quét (kể cả file không đổi trong git) — vì Service/UI/Config trong cùng feature thường phải đồng bộ string.
+   - Nếu path không thuộc `Assets/Features/` (script chung/shared) → chỉ scan đúng file đó, không mở rộng.
+   - Dedupe: nhiều file thay đổi cùng 1 feature root chỉ mở rộng 1 lần.
+3. **Suy đoán TableName cho từng feature root/file**:
+   - Feature root `Assets/Features/<Name>/` → candidate `TableName = <Name>`. Kiểm tra `Assets/Localization/StringTables/<Name> Shared Data.asset` tồn tại — nếu có, dùng luôn.
+   - Nếu không tồn tại đúng tên, thử match gần đúng (case-insensitive, alias thường gặp) trong `Assets/Localization/StringTables/*.asset`.
+   - Nếu vẫn không suy ra được (file shared, hoặc feature mới chưa có String Table):
+     - Nếu user có truyền `TableName` ở lệnh gốc → dùng làm fallback.
+     - Nếu không → hỏi user table nào áp dụng cho nhóm file đó, liệt kê rõ danh sách file đang chờ xác nhận.
+4. **Group kết quả** theo `TableName` đã xác định: mỗi group = 1 `TableName` + danh sách file (đã gồm cả file mở rộng). Báo cho user bảng tổng hợp: `TableName — danh sách file — nguồn (thay đổi trong git / mở rộng theo feature)` trước khi quét string.
+5. Với mỗi group, chạy lại 3–4 của Chế độ A (xác định `GetStringXxx`, const namespace) rồi tiếp tục Bước 1–7 **riêng cho từng group**, không trộn key giữa các Table khác nhau.
 
 ## Bước 1 — Scan hardcoded strings
 
@@ -139,3 +165,4 @@ Sửa file(s) target, thay từng hardcoded string bằng AppLocalize call:
 - Không ghi đè key đã tồn tại, dù giá trị khác — báo conflict và hỏi user.
 - Không sửa `UIConstants.cs` hay các file Generated khác ngoài `LocalizeKey.cs`.
 - Sau khi sửa, nhắc user **refresh Unity** (Ctrl+R) để String Table được reimport.
+- Chế độ `git`: chỉ dùng `git status`/`git diff` (read-only) để xác định scope, không tự `git add`/`commit`/`checkout` gì. Luôn hiển thị rõ file nào lấy trực tiếp từ git và file nào được mở rộng theo feature trước khi sửa.
