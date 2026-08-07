@@ -1,12 +1,12 @@
 ---
 name: add-localize-keys
 description: Use when the user asks to "thêm key localize", "kiểm tra hardcode string", "add to string table", or wants to replace hardcoded UI strings with AppLocalize keys in a Unity C# file. Works on any Table in Assets/Localization/StringTables/. Slash-command: `/add-localize-keys [TableName] [file_or_folder]`, hoặc `/add-localize-keys [git]` để tự quét theo thay đổi git hiện tại.
-version: 1.1.0
+version: 1.2.0
 ---
 
 # Add Localize Keys (bombtank_rework)
 
-Tìm hardcoded string trong file `.cs`, kiểm tra xem đã có trong String Table chưa, thêm key mới vào cả 4 file (Shared Data + _en + _vi + _fil), update `LocalizeKey.cs`, và sửa source file dùng `AppLocalize`.
+Tìm hardcoded string trong file `.cs`, kiểm tra xem đã có trong String Table chưa, thêm key mới vào Shared Data + **toàn bộ locale file đang có của Table đó** (tự phát hiện danh sách locale, không hardcode `_en`/`_vi`/`_fil`), update `LocalizeKey.cs`, và sửa source file dùng `AppLocalize`.
 
 ## Cú pháp slash command
 
@@ -27,12 +27,24 @@ Có 2 chế độ, rẽ nhánh theo `target`:
 
 1. Lấy `TableName` và `target` (file/folder) từ args hoặc ngữ cảnh.
 2. Kiểm tra `Assets/Localization/StringTables/<TableName> Shared Data.asset` tồn tại. Nếu không → báo user, dừng.
-3. Xác định `GetStringXxx` method tương ứng trong `AppLocalize.cs`:
+3. **Phát hiện danh sách locale của Table này** (không hardcode tên/số lượng locale):
+   ```bash
+   ls "Assets/Localization/StringTables/" | grep "^<TableName>_.*\.asset$" | sed -E 's/^<TableName>_(.*)\.asset$/\1/'
+   ```
+   Kết quả là danh sách locale code thực tế đang có (ví dụ `en fil tr vi`) — dùng danh sách này cho toàn bộ Bước 2 và Bước 4, **không giả định cố định `en`/`vi`/`fil`**.
+4. **Kiểm tra thiếu locale so với project**: lấy canonical locale set của cả project bằng:
+   ```bash
+   ls "Assets/Localization/StringTables/" | grep -E "_.*\.asset$" | sed -E 's/^.*_(.*)\.asset$/\1/' | sort -u
+   ```
+   So sánh với danh sách locale của `<TableName>` ở bước 3:
+   - Nếu `<TableName>` **thiếu 1+ locale** so với canonical set (ví dụ project có `en/fil/tr/vi` nhưng Table này chỉ có `en/vi`) → đây là trường hợp **missing StringTable/ngôn ngữ**. Báo rõ cho user locale nào thiếu file, hỏi: tạo file locale mới (rập khuôn cấu trúc từ 1 file locale đã có của cùng Table, để trống nội dung) trước khi thêm key, hay bỏ qua locale đó cho lần chạy này.
+   - Nếu canonical set project không đồng nhất giữa các Table (một số Table có nhiều/ít locale khác nhau) → báo cho user sự khác biệt, hỏi dùng set nào làm chuẩn cho Table đang xử lý.
+5. Xác định `GetStringXxx` method tương ứng trong `AppLocalize.cs`:
    - `Guild` → `GetStringGuild(key)`
    - `General` / `Core` → `GetStringGeneral(key)` hoặc `GetString(key)`
    - Ngược lại → `GetString(key, LocalizeKey.Table.TABLE_NAME)` hoặc dùng `GetStringFormat` nếu có placeholder `{0}`.
-4. Xác định const namespace trong `LocalizeKey.cs` — tìm `//Table: <TableName>` để locate vị trí thêm.
-5. Chạy tiếp Bước 1 với `target` này, dùng đúng 1 `TableName`.
+6. Xác định const namespace trong `LocalizeKey.cs` — tìm `//Table: <TableName>` để locate vị trí thêm.
+7. Chạy tiếp Bước 1 với `target` này, dùng đúng 1 `TableName` + danh sách locale đã phát hiện ở bước 3.
 
 ### Chế độ B — `git` (tự phát hiện scope + table theo từng file)
 
@@ -51,7 +63,7 @@ Dùng khi target là `git`. Quét **toàn bộ working tree** (không chỉ diff
      - Nếu user có truyền `TableName` ở lệnh gốc → dùng làm fallback.
      - Nếu không → hỏi user table nào áp dụng cho nhóm file đó, liệt kê rõ danh sách file đang chờ xác nhận.
 4. **Group kết quả** theo `TableName` đã xác định: mỗi group = 1 `TableName` + danh sách file (đã gồm cả file mở rộng). Báo cho user bảng tổng hợp: `TableName — danh sách file — nguồn (thay đổi trong git / mở rộng theo feature)` trước khi quét string.
-5. Với mỗi group, chạy lại 3–4 của Chế độ A (xác định `GetStringXxx`, const namespace) rồi tiếp tục Bước 1–7 **riêng cho từng group**, không trộn key giữa các Table khác nhau.
+5. Với mỗi group, chạy lại 3–6 của Chế độ A (phát hiện locale, kiểm tra thiếu locale, xác định `GetStringXxx`, const namespace) rồi tiếp tục Bước 1–7 **riêng cho từng group**, không trộn key giữa các Table khác nhau.
 
 ## Bước 1 — Scan hardcoded strings
 
@@ -75,9 +87,10 @@ Liệt kê kết quả: `file:dòng — string gốc — key đề xuất`. Hỏ
 Với mỗi key đề xuất:
 1. Grep `LocalizeKey.cs` — nếu đã có `public const string <key>` → skip (không thêm trùng).
 2. Grep `<TableName> Shared Data.asset` — nếu đã có `m_Key: <key>` → skip.
-3. Grep `<TableName>_en.asset` — nếu đã có ID tương ứng + localized value → skip.
+3. Với **mỗi locale** đã phát hiện ở Bước 0 (không chỉ `_en`): grep `<TableName>_<locale>.asset` xem đã có ID tương ứng + localized value chưa.
+   - Nếu key đã có ở Shared Data/LocalizeKey.cs nhưng **thiếu ở 1+ locale file** (ví dụ có `_en`/`_vi` nhưng thiếu `_tr`) → đây là case **key tồn tại nhưng thiếu bản dịch một ngôn ngữ**, không skip toàn bộ — báo riêng và chỉ bổ sung entry cho (các) locale còn thiếu ở Bước 4, giữ nguyên ID đã có.
 
-Báo cáo: key nào đã có, key nào cần thêm mới.
+Báo cáo: key nào đã đủ ở tất cả locale (skip), key nào thiếu bản dịch ở locale nào, key nào cần thêm mới hoàn toàn.
 
 ## Bước 3 — Sinh ID mới
 
@@ -89,12 +102,12 @@ Với mỗi key cần thêm, sinh ID duy nhất:
 2. Dùng pattern `XXXXX00000000000N` (thêm padding zero giữa last-ID prefix và counter N=1,2,3...) — tương tự cách `17000000000000001`–`17000000000000010` và `27210000000000001`–`27210000000000003` đã dùng trong bảng Guild.
 3. Increment N cho mỗi key mới trong cùng lần chạy.
 
-## Bước 4 — Thêm vào 4 file string table
+## Bước 4 — Thêm vào Shared Data + toàn bộ locale file
 
-Với mỗi key + ID mới:
+Với mỗi key + ID mới (hoặc key đã có nhưng thiếu locale, theo Bước 2):
 
 ### 4a. `<TableName> Shared Data.asset`
-Thêm trước dòng `m_Metadata:` cuối file (sau entry cuối cùng):
+Chỉ làm 1 lần cho key mới hoàn toàn (bỏ qua nếu key đã có sẵn ở đây). Thêm trước dòng `m_Metadata:` cuối file (sau entry cuối cùng):
 ```yaml
   - m_Id: <ID>
     m_Key: <key>
@@ -102,33 +115,27 @@ Thêm trước dòng `m_Metadata:` cuối file (sau entry cuối cùng):
       m_Items: []
 ```
 
-### 4b. `<TableName>_en.asset`
-Thêm trước `references:` cuối file:
+### 4b. Với mỗi locale đã phát hiện ở Bước 0 (`<TableName>_<locale>.asset`)
+
+Thêm trước `references:` cuối file, dùng cùng `<ID>` như Shared Data:
 ```yaml
   - m_Id: <ID>
-    m_Localized: <en_text>
+    m_Localized: <translated_text>
     m_Metadata:
       m_Items: []
 ```
 - Nếu string có placeholder `{N}`, bọc trong `"..."`: `m_Localized: "Remain: {0}"`
-- Nếu có `\n` hoặc `<color=...>`, viết thẳng không bọc quote.
+- Nếu có `\n` hoặc `<color=...>`, viết thẳng không bọc quote (trừ khi cũng cần escape ký tự đặc biệt của locale đó).
+- **Lưu ý YAML chung**: value có dấu đặc biệt, có `{`, có `\n` → phải bọc `"..."`. Plain scalar chỉ dùng cho ASCII thuần.
 
-### 4c. `<TableName>_vi.asset`
-Giống 4b nhưng dịch sang tiếng Việt. Dịch theo style game-hóa ngắn gọn:
-- "Unlimited" → "Không giới hạn"
-- "Limited" → "Đã hết lượt"
-- "Remain: {0}" → "Còn lại: {0}"
-- Giữ nguyên placeholder `{0}`, tag rich text.
-- Bọc `"..."` nếu text có dấu tiếng Việt (tránh YAML parse lỗi `\uXXXX` thô).
+**Style dịch theo locale hiện có trong project** (áp dụng đúng bảng dưới nếu locale khớp; nếu gặp locale khác/mới chưa có trong bảng, dịch tự nhiên theo đúng ngôn ngữ đó, giữ style ngắn gọn game UI, giữ nguyên placeholder/tag, hỏi user nếu string game-specific không chắc nghĩa):
 
-### 4d. `<TableName>_fil.asset`
-Giống 4b nhưng dịch sang Filipino/Tagalog. Style ngắn gọn, game UI:
-- "Unlimited" → "Walang limitasyon"
-- "Limited" → "Limitado na"
-- "Remain: {0}" → "Natitira: {0}"
-- Giữ nguyên placeholder, tag.
-
-**Lưu ý YAML**: value có dấu đặc biệt, có `{`, có `\n` → phải bọc `"..."`. Plain scalar chỉ dùng cho ASCII thuần.
+| Locale | Ví dụ style |
+|---|---|
+| `en` | Ngắn gọn, đúng thuật ngữ game UI tiếng Anh. "Unlimited", "Remain: {0}". |
+| `vi` | Game-hoá ngắn gọn: "Unlimited" → "Không giới hạn", "Limited" → "Đã hết lượt", "Remain: {0}" → "Còn lại: {0}". Bọc `"..."` khi có dấu tiếng Việt. |
+| `fil` | Filipino/Tagalog, ngắn gọn: "Unlimited" → "Walang limitasyon", "Limited" → "Limitado na", "Remain: {0}" → "Natitira: {0}". |
+| `tr` | Turkish, ngắn gọn: "Unlimited" → "Sınırsız", "Limited" → "Sınır doldu", "Remain: {0}" → "Kalan: {0}". Ký tự Thổ Nhĩ Kỳ đặc biệt (ı, ş, ğ, ö, ü, ç) bọc `"..."` — project hiện dùng escape `\xHH` cho các ký tự này (ví dụ `"Hızlı Katıl"`), giữ đúng convention sẵn có trong file, không tự đổi encoding cách khác. |
 
 ## Bước 5 — Thêm vào `LocalizeKey.cs`
 
@@ -155,9 +162,10 @@ Sửa file(s) target, thay từng hardcoded string bằng AppLocalize call:
 ## Bước 7 — Verify
 
 1. Grep lại file target — không còn string literal hiển thị cần dịch.
-2. Mỗi `LocalizeKey.Key.<key>` mới đều có entry trong Shared Data + 3 locale files.
-3. IDs khớp giữa Shared Data và 3 locale files.
+2. Mỗi `LocalizeKey.Key.<key>` mới (hoặc vừa bổ sung locale thiếu) đều có entry trong Shared Data + **toàn bộ locale file đã phát hiện ở Bước 0** cho Table đó — không thiếu locale nào.
+3. IDs khớp giữa Shared Data và tất cả locale file (cùng `<TableName>`, cùng `<key>` → cùng `m_Id` ở mọi file).
 4. Không có duplicate `m_Key` trong Shared Data.
+5. Số lượng locale file của `<TableName>` vẫn khớp với canonical set đã xác định ở Bước 0 (không tự xoá/bỏ sót file locale nào trong quá trình sửa).
 
 ## Quy tắc chung
 
@@ -166,3 +174,4 @@ Sửa file(s) target, thay từng hardcoded string bằng AppLocalize call:
 - Không sửa `UIConstants.cs` hay các file Generated khác ngoài `LocalizeKey.cs`.
 - Sau khi sửa, nhắc user **refresh Unity** (Ctrl+R) để String Table được reimport.
 - Chế độ `git`: chỉ dùng `git status`/`git diff` (read-only) để xác định scope, không tự `git add`/`commit`/`checkout` gì. Luôn hiển thị rõ file nào lấy trực tiếp từ git và file nào được mở rộng theo feature trước khi sửa.
+- **Không hardcode danh sách locale** (`en`/`vi`/`fil`/...) ở bất kỳ bước nào — luôn tự phát hiện từ file thực tế trong `Assets/Localization/StringTables/` theo Bước 0. Nếu phát hiện Table thiếu locale so với phần còn lại của project, phải báo rõ và hỏi user trước khi tiếp tục, không tự bỏ qua trong im lặng.

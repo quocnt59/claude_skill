@@ -1,7 +1,7 @@
 ---
 name: unity-localization
 description: This skill should be used when the user asks to "localize", "dịch game", "thêm ngôn ngữ", "translate string", "thêm bản dịch", "tìm hardcoded string", "kiểm tra localization table", or discusses adding/translating/validating multi-language text in a Unity project.
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Unity Localization
@@ -15,6 +15,16 @@ Trước khi làm bất kỳ việc gì, xác định project đang dùng backen
 - Có asset/script tên `I2Languages`, `LanguageSourceData` → **I2 Localization**.
 - Có file `.csv`/`.json` dạng key-value theo ngôn ngữ (vd `en.json`, `vi.json`, `Localization.csv`) → **Custom CSV/JSON**.
 - Nếu không tìm thấy gì → hỏi user muốn dùng hệ thống nào trước khi tạo mới, không tự chọn hộ.
+
+Sau khi xác định hệ thống, **luôn tự phát hiện danh sách ngôn ngữ thực tế đang có** — không hardcode `en`/`vi`/`fil` hay bất kỳ set cố định nào, vì mỗi project/table có thể khác nhau:
+- **Unity Localization Package**: liệt kê locale từ tên file `Assets/Localization/StringTables/<Table>_<locale>.asset`:
+  ```bash
+  ls "Assets/Localization/StringTables/" | grep -E "_.*\.asset$" | sed -E 's/^.*_(.*)\.asset$/\1/' | sort -u
+  ```
+- **I2 Localization**: đọc danh sách cột ngôn ngữ trong `LanguageSourceData` (asset hoặc Google Sheet liên kết).
+- **Custom CSV/JSON**: liệt kê file theo pattern `<lang>.json`/`<lang>.csv` trong folder localization.
+
+Nếu đang xử lý nhiều Table/Source, so sánh danh sách ngôn ngữ giữa chúng để lập **canonical set** (ngôn ngữ có mặt ở hầu hết Table/Source) — dùng làm baseline cho Bước C bên dưới.
 
 ## A. Tìm & thay hardcoded string
 
@@ -35,7 +45,8 @@ Trước khi làm bất kỳ việc gì, xác định project đang dùng backen
 ## C. Validate bảng dịch giữa các ngôn ngữ
 
 Kiểm tra và báo cáo:
-1. **Thiếu key**: key có ở ngôn ngữ này nhưng thiếu ở ngôn ngữ khác.
+0. **Thiếu cả bảng ngôn ngữ (missing StringTable/file)**: so danh sách ngôn ngữ thực tế của Table/Source đang xét (phát hiện ở Bước 0) với canonical set của project — nếu Table này thiếu hẳn 1+ ngôn ngữ (ví dụ project có `en/fil/tr/vi` nhưng Table chỉ có `en/vi`), đây là lỗi **nghiêm trọng hơn** "thiếu key" (thiếu cả file/cột, không chỉ vài entry) — báo riêng, không lẫn với mục 1, và hỏi user có tạo file/cột ngôn ngữ thiếu (rập khuôn từ 1 ngôn ngữ đã có, để trống nội dung) trước khi làm tiếp không.
+1. **Thiếu key**: key có ở ngôn ngữ này nhưng thiếu ở ngôn ngữ khác (trong các ngôn ngữ Table đã có file/cột).
 2. **Key thừa**: key không còn được code/UI nào tham chiếu tới.
 3. **Placeholder không khớp**: vd bản gốc có `{0} điểm` nhưng bản dịch thiếu `{0}`.
 4. **Chuỗi rỗng**: value bị để trống nhưng key đã tồn tại.
@@ -174,3 +185,4 @@ def check_tags(val):
 - Luôn xác nhận với user trước khi ghi/sửa file (theo rule global).
 - Nếu cần viết code C# hỗ trợ (vd LocalizationManager, key generator), tuân đúng convention: PascalCase/camelCase `_field`, access modifier tường minh, `AppLogger.Log`/`AppLogger.LogError` với prefix `[ClassName][MethodName]`, XML doc `/// <summary>` tiếng Anh, `using NHNEngine.Core;`.
 - Không tự bịa ngôn ngữ đích hoặc key convention nếu project đã có convention riêng — ưu tiên pattern có sẵn trong bảng dịch hiện tại.
+- **Không hardcode danh sách ngôn ngữ** ở bất kỳ bước nào — luôn tự phát hiện từ file/cột thực tế (theo Bước 0). Nếu phát hiện Table/Source thiếu hẳn 1 ngôn ngữ so với phần còn lại của project, phải báo rõ và hỏi user trước khi tiếp tục, không tự bỏ qua trong im lặng.
