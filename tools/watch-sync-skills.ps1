@@ -1,21 +1,18 @@
 <#
-  Watches D:\Projects\claude_skill for file changes and mirrors the mapped
-  skill folders into the vn_bombtank_client project's .claude/skills directory.
+  Watches D:\Projects\claude_skill for file changes and mirrors every
+  top-level skill folder (any dir containing SKILL.md) into the
+  vn_bombtank_client project's .claude/skills directory.
   Run manually in a PowerShell window while editing skills; Ctrl+C to stop.
 #>
 
 $SourceRoot = "D:\Projects\claude_skill"
-$DestRoot   = "D:\Projects\vn_bombtank_client\bombtank_rework\.claude\skills"
-$SkillGroups = @("BoomXSkill", "Global")
+$DestRoot   = "D:\Projects\vn_bombtank_client\.claude\skills"
 
 function Get-SkillMappings {
     $mappings = @()
-    foreach ($group in $SkillGroups) {
-        $groupPath = Join-Path $SourceRoot $group
-        if (-not (Test-Path $groupPath)) { continue }
-
-        Get-ChildItem -Path $groupPath -Directory | ForEach-Object {
-            $mappings += @{ Source = Join-Path $group $_.Name; Dest = $_.Name }
+    Get-ChildItem -Path $SourceRoot -Directory | ForEach-Object {
+        if (Test-Path (Join-Path $_.FullName "SKILL.md")) {
+            $mappings += @{ Source = $_.Name; Dest = $_.Name }
         }
     }
     return $mappings
