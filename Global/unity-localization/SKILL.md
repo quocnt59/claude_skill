@@ -18,6 +18,9 @@ Trước khi làm bất kỳ việc gì, xác định project đang dùng backen
 
 ## A. Tìm & thay hardcoded string
 
+**Nếu project có `AppLocalize.cs` + `LocalizeKey.cs` (pattern bombtank_rework):** gọi thẳng skill `add-localize-keys` (slash command `/add-localize-keys [TableName] [file_or_folder]`) để xử lý toàn bộ việc này — skill đó tự quét hardcoded string, sinh key, thêm vào 4 file string table (Shared Data + en + vi + fil), update `LocalizeKey.cs`, và sửa source dùng `AppLocalize`. Không lặp lại thao tác tay ở các bước 1-3 dưới đây.
+
+**Trường hợp khác** (I2 Localization, Custom CSV/JSON, hoặc Unity Localization Package không đi qua `AppLocalize`):
 1. Quét các file `.cs` và scene/prefab UI (Text, TMP_Text) đang thay đổi hoặc theo yêu cầu user để tìm string hiển thị cho người chơi bị viết cứng (loại trừ log, tag, path, tên biến).
 2. Với mỗi string tìm được, đề xuất 1 key theo convention `Screen_Context_Label` (PascalCase, snake giữa các phần bằng `_`), ví dụ `MainMenu_Button_Play`.
 3. Liệt kê danh sách: `file:dòng — string gốc — key đề xuất`, hỏi user xác nhận trước khi:
