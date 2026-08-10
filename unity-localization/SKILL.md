@@ -1,7 +1,7 @@
 ---
 name: unity-localization
 description: This skill should be used when the user asks to "localize", "dịch game", "thêm ngôn ngữ", "translate string", "thêm bản dịch", "tìm hardcoded string", "kiểm tra localization table", or discusses adding/translating/validating multi-language text in a Unity project.
-version: 1.2.0
+version: 1.0.0
 ---
 
 # Unity Localization
@@ -16,21 +16,8 @@ Trước khi làm bất kỳ việc gì, xác định project đang dùng backen
 - Có file `.csv`/`.json` dạng key-value theo ngôn ngữ (vd `en.json`, `vi.json`, `Localization.csv`) → **Custom CSV/JSON**.
 - Nếu không tìm thấy gì → hỏi user muốn dùng hệ thống nào trước khi tạo mới, không tự chọn hộ.
 
-Sau khi xác định hệ thống, **luôn tự phát hiện danh sách ngôn ngữ thực tế đang có** — không hardcode `en`/`vi`/`fil` hay bất kỳ set cố định nào, vì mỗi project/table có thể khác nhau:
-- **Unity Localization Package**: liệt kê locale từ tên file `Assets/Localization/StringTables/<Table>_<locale>.asset`:
-  ```bash
-  ls "Assets/Localization/StringTables/" | grep -E "_.*\.asset$" | sed -E 's/^.*_(.*)\.asset$/\1/' | sort -u
-  ```
-- **I2 Localization**: đọc danh sách cột ngôn ngữ trong `LanguageSourceData` (asset hoặc Google Sheet liên kết).
-- **Custom CSV/JSON**: liệt kê file theo pattern `<lang>.json`/`<lang>.csv` trong folder localization.
-
-Nếu đang xử lý nhiều Table/Source, so sánh danh sách ngôn ngữ giữa chúng để lập **canonical set** (ngôn ngữ có mặt ở hầu hết Table/Source) — dùng làm baseline cho Bước C bên dưới.
-
 ## A. Tìm & thay hardcoded string
 
-**Nếu project có `AppLocalize.cs` + `LocalizeKey.cs` (pattern bombtank_rework):** gọi thẳng skill `add-localize-keys` (slash command `/add-localize-keys [TableName] [file_or_folder]`) để xử lý toàn bộ việc này — skill đó tự quét hardcoded string, sinh key, thêm vào 4 file string table (Shared Data + en + vi + fil), update `LocalizeKey.cs`, và sửa source dùng `AppLocalize`. Không lặp lại thao tác tay ở các bước 1-3 dưới đây.
-
-**Trường hợp khác** (I2 Localization, Custom CSV/JSON, hoặc Unity Localization Package không đi qua `AppLocalize`):
 1. Quét các file `.cs` và scene/prefab UI (Text, TMP_Text) đang thay đổi hoặc theo yêu cầu user để tìm string hiển thị cho người chơi bị viết cứng (loại trừ log, tag, path, tên biến).
 2. Với mỗi string tìm được, đề xuất 1 key theo convention `Screen_Context_Label` (PascalCase, snake giữa các phần bằng `_`), ví dụ `MainMenu_Button_Play`.
 3. Liệt kê danh sách: `file:dòng — string gốc — key đề xuất`, hỏi user xác nhận trước khi:
@@ -48,8 +35,7 @@ Nếu đang xử lý nhiều Table/Source, so sánh danh sách ngôn ngữ giữ
 ## C. Validate bảng dịch giữa các ngôn ngữ
 
 Kiểm tra và báo cáo:
-0. **Thiếu cả bảng ngôn ngữ (missing StringTable/file)**: so danh sách ngôn ngữ thực tế của Table/Source đang xét (phát hiện ở Bước 0) với canonical set của project — nếu Table này thiếu hẳn 1+ ngôn ngữ (ví dụ project có `en/fil/tr/vi` nhưng Table chỉ có `en/vi`), đây là lỗi **nghiêm trọng hơn** "thiếu key" (thiếu cả file/cột, không chỉ vài entry) — báo riêng, không lẫn với mục 1, và hỏi user có tạo file/cột ngôn ngữ thiếu (rập khuôn từ 1 ngôn ngữ đã có, để trống nội dung) trước khi làm tiếp không.
-1. **Thiếu key**: key có ở ngôn ngữ này nhưng thiếu ở ngôn ngữ khác (trong các ngôn ngữ Table đã có file/cột).
+1. **Thiếu key**: key có ở ngôn ngữ này nhưng thiếu ở ngôn ngữ khác.
 2. **Key thừa**: key không còn được code/UI nào tham chiếu tới.
 3. **Placeholder không khớp**: vd bản gốc có `{0} điểm` nhưng bản dịch thiếu `{0}`.
 4. **Chuỗi rỗng**: value bị để trống nhưng key đã tồn tại.
@@ -184,50 +170,41 @@ def check_tags(val):
 
 **Cách fix:** Edit trực tiếp file `.asset` bằng script, **không** dùng Unity Editor UI để sửa entry có rich text phức tạp.
 
-### F5. Shared Data YAML bị nested sai khi insert nhiều key cùng lúc
+### F5. Sequence indicator error khi thêm entry vào Shared Data
 
-**Triệu chứng:** CodeGraph báo `Parser Failure at line XXX: Unexpected sequence indicator`. Entry thứ 2 bị indent 4 spaces thay vì 2, tạo thành child của entry thứ 1; `m_Metadata:` root bị duplicate.
+**Triệu chứng:** `Parser Failure at line N: Unexpected sequence indicator` khi Unity load String Table sau khi thêm key mới vào Shared Data asset.
 
-Ví dụ bị lỗi:
+**Nguyên nhân:** Một số Shared Data file có block table-level `m_Metadata:` (2-space indent, **không** thuộc entry nào) nằm **giữa** entries list và `m_KeyGenerator:`. Script insert trước `m_KeyGenerator:` → entry mới bị đặt SAU block `m_Metadata:` thay vì trong sequence → sequence item (`  - m_Id:`) xuất hiện sau mapping key cùng level → YAML parser fail.
+
+**Cấu trúc an toàn (cấu trúc A):**
 ```yaml
-  - m_Id: 145529058374967309
-    m_Key: dou_car_activate_msg
+  - m_Id: NNNN
     m_Metadata:
       m_Items: []
-    - m_Id: 145529058374967310   ← indent sai (4 spaces)
-    m_Key: dou_car_buy_msg
+  m_KeyGenerator:        # ← entry mới insert trước đây — OK
+```
+
+**Cấu trúc dễ lỗi (cấu trúc B):**
+```yaml
+  - m_Id: NNNN
     m_Metadata:
       m_Items: []
-    m_Metadata:                  ← duplicate
+  m_Metadata:            # ← TABLE-LEVEL (2-space) — phải insert TRƯỚC đây
     m_Items: []
+  m_KeyGenerator:        # ← insert trước đây thì SAI → entry nằm sau m_Metadata
 ```
 
-**Nguyên nhân:** Dùng `content.replace(anchor, block + anchor, 1)` (chỉ replace lần đầu). Sau lần insert đầu, `block` kết thúc bằng `\n  ` (2 spaces). Khi cộng với `anchor = "  m_Metadata:"`, ra `\n    m_Metadata:` (4 spaces). Lần insert thứ 2 match đúng anchor nhưng đặt sai vị trí relative to entry 1.
+**Cách phát hiện nhanh:** Kiểm tra file có pattern `\n  m_Metadata:\n    m_Items: \[\]\n  m_KeyGenerator:` không.
 
-**Cách fix đúng — dùng anchor độc nhất:**
+**Fix:** Dùng Python pattern 2-case (xem add-localize-keys Bước 4a) — ưu tiên insert trước block `  m_Metadata:\n    m_Items: []\n  m_KeyGenerator:` nếu có, fallback sang `m_KeyGenerator:` nếu không.
 
+**Fix nhanh khi file đã bị corrupt:** Di chuyển các entry bị sai vị trí lên trước `  m_Metadata:` (table-level):
 ```python
-# ĐÚNG: với Shared Data, dùng anchor cuối file là m_KeyGenerator (chỉ xuất hiện 1 lần)
-def add_shared_data_key(filepath, mid, key):
-    content = open(filepath, encoding='utf-8').read()
-    block = f'  - m_Id: {mid}\n    m_Key: {key}\n    m_Metadata:\n      m_Items: []\n'
-    # Anchor xuất hiện đúng 1 lần → không bị multi-replace
-    anchor = '  m_KeyGenerator:'
-    if anchor not in content:
-        print('WARN: m_KeyGenerator not found')
-        return False
-    import re
-    new_content = re.sub(re.escape(anchor), lambda m: block + m.group(0), content, count=1)
-    open(filepath, 'w', encoding='utf-8').write(new_content)
-    return True
+# Repair: move misplaced entries before table-level m_Metadata block
+# Tìm và swap thủ công trong file .asset — entries phải nằm trong sequence
 ```
-
-> **⚠️ KHÔNG dùng `m_Metadata:` hay `m_Items:` làm anchor** — chúng xuất hiện trong mỗi entry. Luôn dùng `m_KeyGenerator:` cho Shared Data, `references:` cho locale files.
-
-**Sau khi fix thủ công:** đọc lại vùng bị lỗi để confirm indent đúng trước khi tiếp tục.
 
 ## Quy tắc chung
 - Luôn xác nhận với user trước khi ghi/sửa file (theo rule global).
 - Nếu cần viết code C# hỗ trợ (vd LocalizationManager, key generator), tuân đúng convention: PascalCase/camelCase `_field`, access modifier tường minh, `AppLogger.Log`/`AppLogger.LogError` với prefix `[ClassName][MethodName]`, XML doc `/// <summary>` tiếng Anh, `using NHNEngine.Core;`.
 - Không tự bịa ngôn ngữ đích hoặc key convention nếu project đã có convention riêng — ưu tiên pattern có sẵn trong bảng dịch hiện tại.
-- **Không hardcode danh sách ngôn ngữ** ở bất kỳ bước nào — luôn tự phát hiện từ file/cột thực tế (theo Bước 0). Nếu phát hiện Table/Source thiếu hẳn 1 ngôn ngữ so với phần còn lại của project, phải báo rõ và hỏi user trước khi tiếp tục, không tự bỏ qua trong im lặng.

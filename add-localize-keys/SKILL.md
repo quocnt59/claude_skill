@@ -107,7 +107,7 @@ Với mỗi key cần thêm, sinh ID duy nhất:
 Với mỗi key + ID mới (hoặc key đã có nhưng thiếu locale, theo Bước 2):
 
 ### 4a. `<TableName> Shared Data.asset`
-Chỉ làm 1 lần cho key mới hoàn toàn (bỏ qua nếu key đã có sẵn ở đây). Thêm trước `m_KeyGenerator:` cuối file — anchor này xuất hiện **đúng 1 lần**, tránh bug nested indent:
+Chỉ làm 1 lần cho key mới hoàn toàn (bỏ qua nếu key đã có sẵn ở đây). Entry mới phải nằm trong sequence `m_TableData` — **trước** block table-level `m_Metadata:` nếu có, hoặc trước `m_KeyGenerator:` nếu không:
 ```yaml
   - m_Id: <ID>
     m_Key: <key>
@@ -115,14 +115,42 @@ Chỉ làm 1 lần cho key mới hoàn toàn (bỏ qua nếu key đã có sẵn 
       m_Items: []
 ```
 
-> **⚠️ KHÔNG dùng `m_Metadata:` hay `m_Items:` làm anchor** — chúng xuất hiện trong mỗi entry, khi insert nhiều key liên tiếp bằng `str.replace(..., 1)` sẽ khiến entry thứ 2 bị nested sai indent vào entry thứ 1, gây `Parser Failure: Unexpected sequence indicator`. Luôn dùng `m_KeyGenerator:` cho Shared Data, `references:` cho locale files.
+> **⚠️ Shared Data có 2 cấu trúc — xử lý khác nhau:**
+>
+> **Cấu trúc A — bình thường** (entries list → `m_KeyGenerator:` trực tiếp):
+> ```yaml
+>   - m_Id: NNNN        # last entry
+>     m_Metadata:
+>       m_Items: []
+>   m_KeyGenerator:     # insert trước đây
+> ```
+>
+> **Cấu trúc B — có table-level `m_Metadata:`** (entries list → `m_Metadata:` TABLE-LEVEL → `m_KeyGenerator:`):
+> ```yaml
+>   - m_Id: NNNN        # last entry
+>     m_Metadata:
+>       m_Items: []
+>   m_Metadata:         # TABLE-LEVEL (2-space, không thuộc entry nào)
+>     m_Items: []
+>   m_KeyGenerator:
+> ```
+> Entry mới PHẢI nằm trước block `m_Metadata:` TABLE-LEVEL này — KHÔNG phải sau nó — vì sequence item (`  - m_Id:`) không được xuất hiện sau mapping key cùng level, gây `Parser Failure: Unexpected sequence indicator`.
+>
+> **KHÔNG dùng `m_Metadata:` hay `m_Items:` đơn độc làm anchor** — chúng xuất hiện trong mọi entry và gây nested sai indent.
 
-Python pattern chuẩn:
+Python pattern chuẩn (xử lý cả 2 cấu trúc):
 ```python
 def add_shared_data_key(filepath, mid, key):
     content = open(filepath, encoding='utf-8').read()
     block = f'  - m_Id: {mid}\n    m_Key: {key}\n    m_Metadata:\n      m_Items: []\n'
-    new_content = re.sub(re.escape('  m_KeyGenerator:'), lambda m: block + m.group(0), content, count=1)
+    # Cấu trúc B: có table-level m_Metadata (2-space) trước m_KeyGenerator
+    # → phải insert trước block đó để entry mới vẫn trong sequence
+    table_meta_anchor = '  m_Metadata:\n    m_Items: []\n  m_KeyGenerator:'
+    if table_meta_anchor in content:
+        new_content = content.replace(table_meta_anchor, block + table_meta_anchor, 1)
+    else:
+        # Cấu trúc A: m_KeyGenerator trực tiếp sau entries list
+        new_content = re.sub(re.escape('  m_KeyGenerator:'), lambda m: block + m.group(0), content, count=1)
     open(filepath, 'w', encoding='utf-8').write(new_content)
 ```
 
