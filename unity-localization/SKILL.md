@@ -1,7 +1,7 @@
 ---
 name: unity-localization
 description: This skill should be used when the user asks to "localize", "dịch game", "thêm ngôn ngữ", "translate string", "thêm bản dịch", "tìm hardcoded string", "kiểm tra localization table", or discusses adding/translating/validating multi-language text in a Unity project.
-version: 1.1.0
+version: 1.2.0
 ---
 
 # Unity Localization
@@ -180,6 +180,48 @@ def check_tags(val):
 > **Lưu ý:** Với YAML fold (value wrap nhiều dòng), chỉ dòng đầu được load → checker có thể miss tag ở dòng tiếp. Skip check nếu `val` bắt đầu bằng `"` hoặc `'` nhưng không kết thúc bằng quote tương ứng.
 
 **Cách fix:** Edit trực tiếp file `.asset` bằng script, **không** dùng Unity Editor UI để sửa entry có rich text phức tạp.
+
+### F5. Shared Data YAML bị nested sai khi insert nhiều key cùng lúc
+
+**Triệu chứng:** CodeGraph báo `Parser Failure at line XXX: Unexpected sequence indicator`. Entry thứ 2 bị indent 4 spaces thay vì 2, tạo thành child của entry thứ 1; `m_Metadata:` root bị duplicate.
+
+Ví dụ bị lỗi:
+```yaml
+  - m_Id: 145529058374967309
+    m_Key: dou_car_activate_msg
+    m_Metadata:
+      m_Items: []
+    - m_Id: 145529058374967310   ← indent sai (4 spaces)
+    m_Key: dou_car_buy_msg
+    m_Metadata:
+      m_Items: []
+    m_Metadata:                  ← duplicate
+    m_Items: []
+```
+
+**Nguyên nhân:** Dùng `content.replace(anchor, block + anchor, 1)` (chỉ replace lần đầu). Sau lần insert đầu, `block` kết thúc bằng `\n  ` (2 spaces). Khi cộng với `anchor = "  m_Metadata:"`, ra `\n    m_Metadata:` (4 spaces). Lần insert thứ 2 match đúng anchor nhưng đặt sai vị trí relative to entry 1.
+
+**Cách fix đúng — dùng anchor độc nhất:**
+
+```python
+# ĐÚNG: với Shared Data, dùng anchor cuối file là m_KeyGenerator (chỉ xuất hiện 1 lần)
+def add_shared_data_key(filepath, mid, key):
+    content = open(filepath, encoding='utf-8').read()
+    block = f'  - m_Id: {mid}\n    m_Key: {key}\n    m_Metadata:\n      m_Items: []\n'
+    # Anchor xuất hiện đúng 1 lần → không bị multi-replace
+    anchor = '  m_KeyGenerator:'
+    if anchor not in content:
+        print('WARN: m_KeyGenerator not found')
+        return False
+    import re
+    new_content = re.sub(re.escape(anchor), lambda m: block + m.group(0), content, count=1)
+    open(filepath, 'w', encoding='utf-8').write(new_content)
+    return True
+```
+
+> **⚠️ KHÔNG dùng `m_Metadata:` hay `m_Items:` làm anchor** — chúng xuất hiện trong mỗi entry. Luôn dùng `m_KeyGenerator:` cho Shared Data, `references:` cho locale files.
+
+**Sau khi fix thủ công:** đọc lại vùng bị lỗi để confirm indent đúng trước khi tiếp tục.
 
 ## Quy tắc chung
 - Luôn xác nhận với user trước khi ghi/sửa file (theo rule global).

@@ -1,7 +1,7 @@
 ---
 name: add-localize-keys
 description: Use when the user asks to "thêm key localize", "kiểm tra hardcode string", "add to string table", or wants to replace hardcoded UI strings with AppLocalize keys in a Unity C# file. Works on any Table in Assets/Localization/StringTables/. Slash-command: `/add-localize-keys [TableName] [file_or_folder]`, hoặc `/add-localize-keys [git]` để tự quét theo thay đổi git hiện tại.
-version: 1.2.0
+version: 1.3.0
 ---
 
 # Add Localize Keys (bombtank_rework)
@@ -107,12 +107,23 @@ Với mỗi key cần thêm, sinh ID duy nhất:
 Với mỗi key + ID mới (hoặc key đã có nhưng thiếu locale, theo Bước 2):
 
 ### 4a. `<TableName> Shared Data.asset`
-Chỉ làm 1 lần cho key mới hoàn toàn (bỏ qua nếu key đã có sẵn ở đây). Thêm trước dòng `m_Metadata:` cuối file (sau entry cuối cùng):
+Chỉ làm 1 lần cho key mới hoàn toàn (bỏ qua nếu key đã có sẵn ở đây). Thêm trước `m_KeyGenerator:` cuối file — anchor này xuất hiện **đúng 1 lần**, tránh bug nested indent:
 ```yaml
   - m_Id: <ID>
     m_Key: <key>
     m_Metadata:
       m_Items: []
+```
+
+> **⚠️ KHÔNG dùng `m_Metadata:` hay `m_Items:` làm anchor** — chúng xuất hiện trong mỗi entry, khi insert nhiều key liên tiếp bằng `str.replace(..., 1)` sẽ khiến entry thứ 2 bị nested sai indent vào entry thứ 1, gây `Parser Failure: Unexpected sequence indicator`. Luôn dùng `m_KeyGenerator:` cho Shared Data, `references:` cho locale files.
+
+Python pattern chuẩn:
+```python
+def add_shared_data_key(filepath, mid, key):
+    content = open(filepath, encoding='utf-8').read()
+    block = f'  - m_Id: {mid}\n    m_Key: {key}\n    m_Metadata:\n      m_Items: []\n'
+    new_content = re.sub(re.escape('  m_KeyGenerator:'), lambda m: block + m.group(0), content, count=1)
+    open(filepath, 'w', encoding='utf-8').write(new_content)
 ```
 
 ### 4b. Với mỗi locale đã phát hiện ở Bước 0 (`<TableName>_<locale>.asset`)
