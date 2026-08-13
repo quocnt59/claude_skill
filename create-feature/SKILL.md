@@ -28,24 +28,18 @@ Khi user gọi bằng slash command, CHỈ nhận đúng cú pháp: `/create-fea
 
 ## Bước 2 — Tạo cấu trúc folder placeholder
 
-Tạo toàn bộ cây thư mục chuẩn sau, không cần biết scope thật của feature (tạo hết, phần nào không cần dùng thì `update-feature` hoặc user tự xoá sau):
+**CHỈ tạo folder không phụ thuộc scope** — KHÔNG tạo `Prefabs/`, `SO/`, `Scripts/`, `Scripts/UI/`, `Sprites/` ở đây (các folder này gắn với scope thật — network/config/UI — chưa xác nhận thì không nên có, tránh rác nếu feature cuối cùng không cần; `update-feature` sẽ tự tạo đúng phần cần ở Bước 1 sau khi scope rõ):
 
 ```
 Assets/Features/<Name>/
-  Prefabs/
-  SO/
-  Scripts/
-  Scripts/UI/
-  Sprites/
   Editor/
     ~Docs/
     ~Fake/
-    ReadMe/
-      README.md
+    README.md
 ```
 
-- Mỗi folder rỗng (`Prefabs/`, `SO/`, `Scripts/`, `Scripts/UI/`, `Sprites/`, `Editor/~Docs/`, `Editor/~Fake/`) đặt kèm 1 file `.gitkeep` trống — git không track được folder rỗng, không có `.gitkeep` thì folder sẽ biến mất khỏi git status/commit tiếp theo.
-- `Editor/ReadMe/README.md` — CHỈ viết placeholder tối thiểu, KHÔNG tự bịa checklist/scope (đó là việc của `update-feature` Bước 0.4/Bước 1):
+- Mỗi folder rỗng (`Editor/~Docs/`, `Editor/~Fake/`) đặt kèm 1 file `.gitkeep` trống — git không track được folder rỗng, không có `.gitkeep` thì folder sẽ biến mất khỏi git status/commit tiếp theo.
+- `Editor/README.md` — file duy nhất chứa toàn bộ doc sống của feature (không có folder `ReadMe/` riêng, không tách file `API_SPEC.md`/`CONFIG_SCHEMA.md`/`REPORT.md`). Ở bước này CHỈ viết placeholder tối thiểu, KHÔNG tự bịa checklist/scope/mục "API Spec"/"Config Schema"/"Report" (các mục đó gắn với scope thật, để `update-feature` tự bổ sung đúng lúc ở Bước 0.1/Bước 1):
   ```markdown
   # <Name>
 
@@ -53,7 +47,6 @@ Assets/Features/<Name>/
 
   Chạy skill `update-feature` để tiếp tục: hỏi scope, đọc docs, Plan Mode, viết code.
   ```
-- KHÔNG tạo `API_SPEC.md`, `CONFIG_SCHEMA.md`, `REPORT.md` ở đây — các file này gắn với scope/nội dung thật, để `update-feature` tự tạo đúng lúc (Bước 0.1/Bước 1 của `update-feature`).
 
 ## Bước 3 — Dừng lại
 
