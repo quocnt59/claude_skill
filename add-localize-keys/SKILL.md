@@ -1,7 +1,7 @@
 ---
 name: add-localize-keys
 description: Use when the user asks to "thêm key localize", "kiểm tra hardcode string", "add to string table", or wants to replace hardcoded UI strings with AppLocalize keys in a Unity C# file. Works on any Table in Assets/Localization/StringTables/. Slash-command: `/add-localize-keys [TableName] [file_or_folder]`, hoặc `/add-localize-keys [git]` để tự quét theo thay đổi git hiện tại.
-version: 1.3.0
+version: 1.4.0
 ---
 
 # Add Localize Keys (bombtank_rework)
@@ -165,7 +165,12 @@ Thêm trước `references:` cuối file, dùng cùng `<ID>` như Shared Data:
 ```
 - Nếu string có placeholder `{N}`, bọc trong `"..."`: `m_Localized: "Remain: {0}"`
 - Nếu có `\n` hoặc `<color=...>`, viết thẳng không bọc quote (trừ khi cũng cần escape ký tự đặc biệt của locale đó).
-- **Lưu ý YAML chung**: value có dấu đặc biệt, có `{`, có `\n` → phải bọc `"..."`. Plain scalar chỉ dùng cho ASCII thuần.
+- **Lưu ý YAML chung**: value có dấu đặc biệt, có `{`, `[`, `\n` → phải bọc `"..."`. Plain scalar chỉ dùng cho ASCII thuần, không bắt đầu bằng `[`, `{`, `!`, `-`, `?`.
+- **`[` — YAML flow sequence indicator**: nếu value bắt đầu bằng `[` (ví dụ `[Provisional] Some text.`), YAML parse thành sequence rồi expect `:` → `Parser Failure: Expect ':' between key and value`. **Bắt buộc bọc `"..."`**. Hàm `needs_quote()` trong Python script phải có `[` và `]` trong danh sách special chars:
+  ```python
+  specials = ['{', '}', '[', ']', ':', '#', '&', '*', '!', '|', '>', "'", '"', '%', '@', '`']
+  return any(c in text for c in specials) or text.startswith('-') or text.startswith('?')
+  ```
 
 **Style dịch theo locale hiện có trong project** (áp dụng đúng bảng dưới nếu locale khớp; nếu gặp locale khác/mới chưa có trong bảng, dịch tự nhiên theo đúng ngôn ngữ đó, giữ style ngắn gọn game UI, giữ nguyên placeholder/tag, hỏi user nếu string game-specific không chắc nghĩa):
 

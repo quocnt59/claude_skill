@@ -45,7 +45,7 @@ Checklist có thể lỗi thời — luôn đối chiếu code/asset thật trư
 
 ## Bước 2 — Viết mục "Tổng kết" trong `Editor/README.md`
 
-Thêm (hoặc ghi đè nếu đã tồn tại — không tạo file mới, không nhân bản mục) mục **"Tổng kết"** vào cuối `Assets/Features/<Name>/Editor/README.md`, theo cấu trúc:
+Thêm (hoặc ghi đè nếu đã tồn tại — không tạo file mới, không nhân bản mục) mục **"Tổng kết"** vào cuối `Assets/Features/<Name>/Editor/README.md`, theo cấu trúc. Riêng "Convention check"/"Code review": đọc lại danh sách cũ trong "Tổng kết" hiện có trước khi ghi đè — finding cũ đã fix thì sửa tại chỗ `[Open]` → `[<ngày fix>] [Fixed]` (đổi cả ngày); finding mới thêm dòng `[<ngày hôm nay>] [Open]`.
 
 ```markdown
 ## Tổng kết
@@ -78,10 +78,14 @@ Thêm (hoặc ghi đè nếu đã tồn tại — không tạo file mới, khôn
 <Liệt kê từ "Checklist tiến trình" phía trên trong README.md các mục còn [ ], kèm lý do nếu biết (ví dụ "chờ BE trả key trong GetConstants()")>
 
 ### Convention check
-<Kết quả chạy unity-convention-check ở Bước 3 — điền sau khi chạy>
+<"Sạch — không có vi phạm" nếu không có finding, hoặc liệt kê từng dòng>
+- [<YYYY-MM-DD>] [Open] <vi phạm> — <file/dòng>
+- [<YYYY-MM-DD>] [Fixed] <vi phạm đã fix> (ngày = ngày fix)
 
 ### Code review
-<Kết quả chạy /code-review ở Bước 4 — danh sách finding (nếu có) kèm mức effort đã chạy, hoặc "sạch">
+<Mức effort đã chạy ở Bước 4. "Sạch" nếu không có finding, hoặc liệt kê từng dòng>
+- [<YYYY-MM-DD>] [Open] <finding> — <file/dòng>
+- [<YYYY-MM-DD>] [Fixed] <finding đã fix> (ngày = ngày fix)
 
 ### Ghi chú khác
 <Rủi ro đã biết, ví dụ const tạm trong ConstantDesign.cs sẽ bị BuildDesignConstant() ghi đè, endpoint Postman có nhưng chưa dùng...>
@@ -92,14 +96,14 @@ Thêm (hoặc ghi đè nếu đã tồn tại — không tạo file mới, khôn
 ## Bước 3 — Chạy `unity-convention-check`
 
 1. Gọi skill trên file `.cs` đã đổi (feature + wiring Bước 1.2 nếu có sửa).
-2. Copy kết quả (vi phạm hoặc "sạch") vào mục "Convention check" trong "Tổng kết".
+2. Cập nhật mục "Convention check" trong "Tổng kết" theo format `[<ngày>] [Open]`/`[<ngày fix>] [Fixed]` (xem cách xử lý finding cũ ở Bước 2) — "sạch" nếu không có finding.
 3. KHÔNG tự sửa vi phạm khi chưa được user xác nhận — chỉ báo cáo, hỏi user.
 
 ## Bước 4 — Chạy `/code-review` toàn bộ feature
 
 1. Gọi `code-review` phạm vi toàn bộ file feature (Scripts/SO/UI) + wiring Bước 1.2 nếu có sửa, không chỉ diff lần gọi gần nhất.
 2. Effort: `medium` (feature nhỏ) / `high` (network/UI phức tạp).
-3. Copy finding (hoặc "sạch") vào mục "Code review" trong "Tổng kết".
+3. Cập nhật mục "Code review" trong "Tổng kết" theo format `[<ngày>] [Open]`/`[<ngày fix>] [Fixed]` — "sạch" nếu không có finding.
 4. KHÔNG tự `--fix` khi chưa được user xác nhận — chỉ báo cáo, hỏi user.
 
 ## Bước 5 — Đồng bộ lại README.md

@@ -34,7 +34,7 @@ Khi user gọi bằng slash command, CHỈ nhận đúng cú pháp: `/update-fea
 3. **Đã tồn tại** → check folder cũ `Editor/ReadMe/` (scaffold trước rule "1 file README.md"):
    - **Có** (`README.md`/`API_SPEC.md`/`CONFIG_SCHEMA.md`/`REPORT.md` một phần hoặc đủ) → migrate trước khi làm gì khác:
      1. Đọc hết file trong `Editor/ReadMe/`.
-     2. Gộp vào `Editor/README.md` mới theo cấu trúc Bước 1 (`Tổng quan`, `Trả lời Bước 0.4`, `Checklist tiến trình`, `API Spec`, `Config Schema`, `Mô tả feature`, `Changelog`, `Tiến độ`, `Phần chưa làm`, `Danh sách function`, `Bugs`) — giữ nguyên nội dung thật, chỉ đổi heading. 3 mục `Bug phát hiện`/`Bug còn lại`/`Bug đã fix` cũ → gộp `Bugs` với status `Open`/`Open`/`Fixed`.
+     2. Gộp vào `Editor/README.md` mới theo cấu trúc Bước 1 (`Tổng quan`, `Trả lời Bước 0.4`, `Checklist tiến trình`, `API Spec`, `Config Schema`, `Mô tả feature`, `Changelog`, `Tiến độ`, `Phần chưa làm`, `Danh sách function`, `Bugs`) — giữ nguyên nội dung thật, chỉ đổi heading. 3 mục `Bug phát hiện`/`Bug còn lại`/`Bug đã fix` cũ → gộp `Bugs` với status `Open`/`Open`/`Fixed`, thêm `[ngày]` đầu dòng (lấy ngày đã ghi trong nội dung cũ nếu có, không có thì ghi `[không rõ ngày]`).
      3. File `<Name>.md` (snapshot `end-feature` cũ) → gộp vào mục `Tổng kết` cuối README (giữ cấu trúc con, hạ heading 1 cấp). File lạ khác → di chuyển flat lên `Editor/`, không merge.
      4. Xoá file cũ + folder `Editor/ReadMe/` (`git mv`/xoá tường minh, không `rm -rf`).
      5. Báo user: đã migrate.
@@ -47,7 +47,7 @@ Khi user gọi bằng slash command, CHỈ nhận đúng cú pháp: `/update-fea
    - Pending cần quyết định kiến trúc mới, chưa qua Plan Mode → lặp Bước 0.5 riêng phần đó. Pending chỉ tiếp tục plan đã approve → code thẳng.
 5. Chỉ làm đúng phần Pending theo "Thứ tự đề xuất" — không chạy lại từ đầu.
 6. Mỗi bước xong (code hoặc tay) → tick `[x]` checklist + thêm dòng `Changelog` ngay.
-7. Phát hiện bug → thêm dòng `Bugs` status `Open` (hoặc `Fixed` nếu fix luôn).
+7. Phát hiện bug → thêm dòng `Bugs` `[<YYYY-MM-DD>] [Open]` (hoặc `[<YYYY-MM-DD>] [Fixed]` nếu fix luôn — ngày = ngày fix).
 
 ## Bước 0 — Setup + hiểu feature trước khi hỏi hoặc code (chỉ áp dụng phần chưa xong)
 
@@ -178,13 +178,13 @@ Gộp tổng quan + checklist + API spec + config schema + report vào 1 file, t
 - `MethodName()` — <endpoint gọi tới, method HTTP>
 
 ## Bugs
-- [Open] <mô tả bug, file/dòng liên quan, phát hiện lúc nào/đang làm bước nào> — <lý do chưa fix nếu biết, ví dụ "chờ BE"/"chờ user quyết định">
-- [Fixed] <mô tả bug, cách fix> — <ngày fix>
+- [<YYYY-MM-DD>] [Open] <mô tả bug, file/dòng liên quan, đang làm bước nào> — <lý do chưa fix nếu biết, ví dụ "chờ BE"/"chờ user quyết định">
+- [<YYYY-MM-DD>] [Fixed] <mô tả bug, cách fix> (ngày = ngày fix)
 ```
 
 Xoá mục/dòng không áp dụng. Tick `[x]` checklist ngay khi xong. Mục "API Spec" dựa trên Postman collection chung thật (lọc theo feature, không đoán field), đối chiếu Swagger khi thiếu chi tiết.
 
-Từ "Mô tả feature" trở xuống là log sống, cập nhật liên tục mỗi lần gọi — khác mục "Tổng kết" (do `end-feature` ghi, ghi đè mỗi lần). Cập nhật ngay khi có phát sinh: xong việc → thêm `Changelog`; thêm/đổi method → cập nhật `Danh sách function` (chỉ liệt kê method đã viết thật); scope đổi → cập nhật `Mô tả feature`; phát hiện bug → thêm dòng `Bugs [Open]`; fix luôn → đổi thành `[Fixed]` tại chỗ. Không tự khai đã fix/Done khi chưa verify.
+Từ "Mô tả feature" trở xuống là log sống, cập nhật liên tục mỗi lần gọi — khác mục "Tổng kết" (do `end-feature` ghi, ghi đè mỗi lần). Cập nhật ngay khi có phát sinh: xong việc → thêm `Changelog`; thêm/đổi method → cập nhật `Danh sách function` (chỉ liệt kê method đã viết thật); scope đổi → cập nhật `Mô tả feature`; phát hiện bug → thêm dòng `Bugs` `[<ngày>] [Open]`; fix (luôn hoặc sau) → sửa tại chỗ thành `[<ngày fix>] [Fixed]` (đổi cả ngày, không tạo dòng mới). Không tự khai đã fix/Done khi chưa verify.
 
 ### Nội dung `Editor/~Docs/`
 - **Không đặt Postman collection ở đây** — đọc chung từ `Assets/Features/Backend/postman/VNBoomTank.postman_collection.json` (lọc theo feature). Chưa có endpoint → ghi "chưa có trong collection chung" ở mục "API Spec", không tự bịa.

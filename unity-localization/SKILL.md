@@ -1,7 +1,7 @@
 ---
 name: unity-localization
 description: This skill should be used when the user asks to "localize", "dịch game", "thêm ngôn ngữ", "translate string", "thêm bản dịch", "tìm hardcoded string", "kiểm tra localization table", or discusses adding/translating/validating multi-language text in a Unity project.
-version: 1.0.0
+version: 1.3.0
 ---
 
 # Unity Localization
@@ -203,6 +203,30 @@ def check_tags(val):
 # Repair: move misplaced entries before table-level m_Metadata block
 # Tìm và swap thủ công trong file .asset — entries phải nằm trong sequence
 ```
+
+### F6. `[` ở đầu value gây `Expect ':' between key and value`
+
+**Triệu chứng:** `Parser Failure at line N: Expect ':' between key and value within mapping` khi Unity load String Table sau khi thêm key mới.
+
+**Nguyên nhân:** YAML coi `[` là bắt đầu **flow sequence**. Nếu `m_Localized: [SomeText] rest...` không có dấu `"`, parser xử lý `[SomeText]` thành sequence rồi expect `:` nhưng gặp text thường → fail.
+
+Ví dụ bị lỗi:
+```yaml
+m_Localized: [Provisional] Spin Plate item - placeholder pending GD.
+```
+
+**Fix:**
+```yaml
+m_Localized: "[Provisional] Spin Plate item - placeholder pending GD."
+```
+
+**Phòng tránh (Python):** Hàm `needs_quote()` phải có `[` và `]` trong danh sách special chars — không chỉ `{`, `}`:
+```python
+specials = ['{', '}', '[', ']', ':', '#', '&', '*', '!', '|', '>', "'", '"', '%', '@', '`']
+return any(c in text for c in specials) or text.startswith('-') or text.startswith('?')
+```
+
+Cũng cần check `!` ở đầu (YAML tag indicator) và `-` ở đầu (block sequence indicator) — đều cần quote.
 
 ## Quy tắc chung
 - Luôn xác nhận với user trước khi ghi/sửa file (theo rule global).
