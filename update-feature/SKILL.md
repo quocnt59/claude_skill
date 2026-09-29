@@ -1,6 +1,6 @@
 ---
 name: update-feature
-description: This skill should be used when the user asks to "/update-feature", "tạo feature mới", "cập nhật feature", "update feature", "scaffold feature", "thêm feature mới cho project", or wants to bootstrap/continue work on a gameplay Feature module (Service + Config SO + UI Window + API layer + Docs) under Assets/Features in this Unity project. Slash-command syntax is strict: `/update-feature [Name]`, e.g. `/update-feature [School]`. Maintains a living `Editor/README.md` (feature description, function list, progress, pending parts, bugs found/fixed/remaining, changelog) throughout the work.
+description: This skill should be used when the user asks to "/update-feature", "tạo feature mới", "cập nhật feature", "update feature", "scaffold feature", "thêm feature mới cho project", or wants to bootstrap/continue work on a gameplay Feature module (Service + Config SO + UI Window + API layer + Docs) under Assets/Features in this Unity project. Slash-command syntax is strict: `/update-feature [Name]`, e.g. `/update-feature [School]`. Maintains a living `bombtank_rework/docs/Features/<Name>.md` (feature description, checklist, function list, bugs, changelog) as the single source of truth throughout the work.
 version: 1.0.0
 ---
 
@@ -12,9 +12,22 @@ Root: `bombtank_rework/Assets/Features`.
 
 Chỉ cần folder rỗng, chưa muốn quyết scope → dùng `create-feature` thay thế. Feature đã có từ `create-feature` (README stub, chưa checklist) → Bước -1 xử lý như lần đầu, tiếp tục từ 0.2.
 
-Doc sống của feature = **1 file duy nhất** `Editor/README.md` (không folder `ReadMe/`, không tách `API_SPEC.md`/`CONFIG_SCHEMA.md`/`REPORT.md` — cấu trúc ở Bước 1). Feature cũ còn `Editor/ReadMe/` tách rời → Bước -1 tự migrate.
+Doc sống của feature = **1 file duy nhất** `bombtank_rework/docs/Features/<Name>.md` (không folder `ReadMe/`, không tách `API_SPEC.md`/`CONFIG_SCHEMA.md`/`REPORT.md` — cấu trúc ở Bước 1). Feature cũ còn `Editor/ReadMe/` hoặc `Editor/README.md` tách rời → Bước -1 tự migrate.
 
 **Gọi lại nhiều lần cho cùng feature là bình thường.** Mỗi lần gọi PHẢI resume: không hỏi lại, không ghi đè, không lặp bước đã Done.
+
+## Paths cố định
+
+| Vai trò | Path |
+|---|---|
+| Client project root | `/Users/quocanh/Projects/vn_bombtank_client/bombtank_rework` |
+| Feature docs | `bombtank_rework/docs/Features/<Name>.md` |
+| Feature assets | `bombtank_rework/Assets/Features/<Name>/` |
+| **BE repo** | `/Users/quocanh/Projects/vnboomtank_cfl_workers` (**READ-ONLY** — chỉ đọc để review/so sánh, tuyệt đối không tự ý sửa) |
+| Postman source (BE) | `/Users/quocanh/Projects/vnboomtank_cfl_workers/docs/postman/VNBoomTank.postman_collection.json` |
+| Postman dest (Client) | `bombtank_rework/Assets/Features/Backend/postman/VNBoomTank.postman_collection.json` |
+| Swagger (Dev) | `https://dev-game-base.boomxorigins.com/` |
+| Design JSON | `Designs/ServerConstant/<name>_config.json` |
 
 ## Cú pháp gọi lệnh (bắt buộc khi dùng slash command)
 
@@ -31,22 +44,29 @@ Khi user gọi bằng slash command, CHỈ nhận đúng cú pháp: `/update-fea
 
 1. Xác định `<Name>` (từ `[ ]` hoặc suy ra ngữ cảnh). Kiểm tra `Assets/Features/<Name>/` đã tồn tại chưa.
 2. **Chưa tồn tại** → chạy từ Bước 0 bình thường.
-3. **Đã tồn tại** → check folder cũ `Editor/ReadMe/` (scaffold trước rule "1 file README.md"):
-   - **Có** (`README.md`/`API_SPEC.md`/`CONFIG_SCHEMA.md`/`REPORT.md` một phần hoặc đủ) → migrate trước khi làm gì khác:
+3. **Đã tồn tại** → migrate docs cũ về `docs/Features/<Name>.md` nếu chưa làm:
+   - **Có `Editor/ReadMe/`** (scaffold cũ — nhiều file tách rời):
      1. Đọc hết file trong `Editor/ReadMe/`.
-     2. Gộp vào `Editor/README.md` mới theo cấu trúc Bước 1 (`Tổng quan`, `Trả lời Bước 0.4`, `Checklist tiến trình`, `API Spec`, `Config Schema`, `Mô tả feature`, `Changelog`, `Tiến độ`, `Phần chưa làm`, `Danh sách function`, `Bugs`) — giữ nguyên nội dung thật, chỉ đổi heading. 3 mục `Bug phát hiện`/`Bug còn lại`/`Bug đã fix` cũ → gộp `Bugs` với status `Open`/`Open`/`Fixed`, thêm `[ngày]` đầu dòng (lấy ngày đã ghi trong nội dung cũ nếu có, không có thì ghi `[không rõ ngày]`).
-     3. File `<Name>.md` (snapshot `end-feature` cũ) → gộp vào mục `Tổng kết` cuối README (giữ cấu trúc con, hạ heading 1 cấp). File lạ khác → di chuyển flat lên `Editor/`, không merge.
-     4. Xoá file cũ + folder `Editor/ReadMe/` (`git mv`/xoá tường minh, không `rm -rf`).
+     2. Gộp vào `docs/Features/<Name>.md` theo cấu trúc Bước 1 — giữ nguyên nội dung thật, chỉ đổi heading. 3 mục `Bug phát hiện`/`Bug còn lại`/`Bug đã fix` cũ → gộp `Bugs` với status `Open`/`Open`/`Fixed`, thêm `[ngày]` đầu dòng (lấy ngày đã ghi trong nội dung cũ nếu có, không có thì ghi `[không rõ ngày]`).
+     3. File `<Name>.md` (snapshot `end-feature` cũ) → gộp vào mục `Notes` (giữ cấu trúc con, hạ heading 1 cấp). File lạ khác → di chuyển flat lên `Editor/`, không merge.
+     4. Xoá `Editor/ReadMe/` và `Editor/README.md` nếu có (xoá tường minh từng file, không `rm -rf`).
      5. Báo user: đã migrate.
-   - **Không có** → dùng thẳng `Editor/README.md`.
-4. Đọc `Editor/README.md` (Checklist, Mô tả feature, Danh sách function, Phần chưa làm, Bugs status `Open`) để nắm nhanh, không đọc lại toàn bộ code:
+   - **Có `Editor/README.md`** (1 file đơn cũ):
+     1. Đọc nội dung.
+     2. Gộp vào `docs/Features/<Name>.md` theo cấu trúc Bước 1.
+     3. Xoá `Editor/README.md`.
+     4. Báo user: đã migrate.
+   - **Không có cả hai** → kiểm tra `docs/Features/<Name>.md` đã có chưa:
+     - **Có** → dùng thẳng.
+     - **Không có** → tạo mới theo cấu trúc Bước 1 (suy ra từ file code thật).
+4. Đọc `docs/Features/<Name>.md` (Checklist, Overview, Danh sách function, Phần chưa làm, Bugs status `Open`) để nắm nhanh, không đọc lại toàn bộ code:
    - Báo user đang resume: Done/Pending/bug còn lại — bug liên quan phần sắp làm thì nhắc trước.
-   - KHÔNG hỏi lại câu Bước 0.4 đã có trả lời trong README.
-   - README chưa có checklist (feature cũ) → quét file thật (`<Name>Service.cs`, `SO/`, `Window_<Name>.cs`, `APIClient.<Name>.cs`...) suy ra trạng thái, bổ sung checklist + mục Report, không dựng lại changelog cũ.
+   - KHÔNG hỏi lại câu Bước 0.4 đã có trả lời trong docs.
+   - Docs chưa có checklist (feature cũ) → quét file thật (`<Name>Service.cs`, `SO/`, `Window_<Name>.cs`, `APIClient.<Name>.cs`...) suy ra trạng thái, bổ sung checklist + mục Report, không dựng lại changelog cũ.
    - Chỉ hỏi mục thực sự chưa có câu trả lời.
    - Pending cần quyết định kiến trúc mới, chưa qua Plan Mode → lặp Bước 0.5 riêng phần đó. Pending chỉ tiếp tục plan đã approve → code thẳng.
 5. Chỉ làm đúng phần Pending theo "Thứ tự đề xuất" — không chạy lại từ đầu.
-6. Mỗi bước xong (code hoặc tay) → tick `[x]` checklist + thêm dòng `Changelog` ngay.
+6. Mỗi bước xong (code hoặc tay) → tick `[x]` checklist trong `docs/Features/<Name>.md` + thêm dòng vào bảng `Changelog` ngay.
 7. Phát hiện bug → thêm dòng `Bugs` `[<YYYY-MM-DD>] [Open]` (hoặc `[<YYYY-MM-DD>] [Fixed]` nếu fix luôn — ngày = ngày fix).
 
 ## Bước 0 — Setup + hiểu feature trước khi hỏi hoặc code (chỉ áp dụng phần chưa xong)
@@ -59,23 +79,24 @@ Trước khi đọc collection ở bước nào (0.2, 0.4, 2d...), copy đè:
 
 Ghi đè nội dung, giữ path/tên file, KHÔNG đụng `.meta` (Unity giữ GUID). Không truy cập được nguồn → bỏ qua, dùng file sẵn có, không chặn tiến trình.
 
-### 0.1 — Tạo root + Editor/~Docs + Editor/~Fake (nếu chưa có)
+### 0.1 — Tạo root + Editor/~Docs + Editor/~Fake + docs file (nếu chưa có)
 
 Tạo `Assets/Features/<Name>/`, `Editor/~Docs/`, `Editor/~Fake/` nếu chưa có — folder trống, không rủi ro.
-- `Editor/README.md` — file duy nhất chứa doc sống, không tiền tố `~`, Unity import bình thường.
+- `bombtank_rework/docs/Features/<Name>.md` — file duy nhất chứa doc sống (ngoài Unity project tree, không cần `.meta`). Tạo ở bước này nếu Bước -1 chưa tạo/migrate.
 - `Editor/~Docs/` — design doc riêng (`.docx`...) nếu có. **Không copy Postman collection vào đây** — dùng chung file tại `Assets/Features/Backend/postman/`.
 - `Editor/~Fake/` — UI mockup từ art, dùng làm reference (Bước 2c, 3.2), không phải asset thật.
 - Tiền tố `~` (khác hậu tố `~` mới bị Unity ignore) không chặn import — Unity vẫn sinh `.meta` bình thường. Chỉ lưu ý: copy file đã có `.meta` từ nơi khác vào thì phải xoá `.meta` cũ, tránh trùng GUID.
+- **KHÔNG tạo `Editor/README.md`** — doc sống đã chuyển sang `docs/Features/<Name>.md`.
 
 **CHƯA** tạo `Prefabs/`, `SO/`, `Scripts/`, `Scripts/UI/`, `Sprites/` — các folder này tạo ở Bước 1 sau khi scope rõ và plan approve.
 
 ### 0.2 — Đọc docs sẵn có, rồi hỏi phần thiếu
 
-Tự đọc trước, không hỏi lại: `Editor/README.md`, `Editor/~Docs/`, Postman collection chung (lọc theo feature), JSON config thật ở `Designs/ServerConstant/<name>_config.json`. Docs ưu tiên hơn suy đoán.
+Tự đọc trước, không hỏi lại: `docs/Features/<Name>.md`, `Editor/~Docs/`, Postman collection chung (lọc theo feature), JSON config thật ở `Designs/ServerConstant/<name>_config.json`. Docs ưu tiên hơn suy đoán.
 
 Chỉ hỏi những điểm docs KHÔNG trả lời được:
 - Có tài liệu ở nơi khác (Notion, file design riêng...)? Xin file gốc, copy vào `Editor/~Docs/` — không tự bịa nếu user chỉ mô tả bằng lời.
-- Art đã có UI mockup chưa? Có thì copy vào `Editor/~Fake/`. Chưa có thì ghi rõ trong README, không tự vẽ.
+- Art đã có UI mockup chưa? Có thì copy vào `Editor/~Fake/`. Chưa có thì ghi rõ trong `docs/Features/<Name>.md`, không tự vẽ.
 
 ### 0.4 — Hỏi clarify phần còn thiếu
 
@@ -95,7 +116,7 @@ Chưa rõ scope và docs không trả lời được → hỏi lại, không t�
 
 ## Bước 1 — Tạo cấu trúc thư mục còn thiếu (theo School + Docs)
 
-Root, `~Docs/`, `~Fake/`, `README.md` đã tạo ở 0.1. Plan approve ở 0.5 → tạo folder còn lại theo scope:
+Root, `~Docs/`, `~Fake/`, docs file đã tạo ở 0.1. Plan approve ở 0.5 → tạo folder còn lại theo scope:
 
 ```
 Assets/Features/<Name>/
@@ -109,33 +130,40 @@ Assets/Features/<Name>/
       <Name>.docx   (design doc riêng nếu có — Postman collection dùng chung, không đặt ở đây)
     ~Fake/
       <ảnh UI mockup từ art>
-    README.md
+
+bombtank_rework/docs/Features/<Name>.md   ← doc sống duy nhất (tạo ở 0.1)
 ```
 Chỉ tạo folder đúng scope Bước 0.4 (không SO thì bỏ `SO/`). Phần đã có từ 0.1–0.2 → chỉ bổ sung, không ghi đè.
 
-### Nội dung `Editor/README.md` (file duy nhất — không tách file con)
+### Nội dung `docs/Features/<Name>.md` (file duy nhất — không tách file con)
 
 Gộp tổng quan + checklist + API spec + config schema + report vào 1 file, theo thứ tự mục sau (xoá mục không áp dụng, VD không network thì bỏ "API Spec"):
 
 ```markdown
 # <Name>
 
-## Tổng quan
-<Mục đích, scope, trạng thái (WIP/Done), liên kết tới các file code chính>
+## Overview
+<Mục đích feature, scope, điều kiện unlock — súc tích, dùng được làm tài liệu kỹ thuật công khai>
+
+**Files liên quan:**
+- `Assets/Features/<Name>/Scripts/<Name>Service.cs`
+- `Assets/Features/<Name>/Scripts/<Name>ConfigSO.cs` (nếu có)
+- `Assets/Features/<Name>/Scripts/UI/Window_<Name>.cs` (nếu có)
+- `Assets/Networks/API/APIClient.<Name>.cs` (nếu có)
 
 ## Trả lời Bước 0.4 (không hỏi lại)
 - Network/State: <có/không>
 - Config JSON: <có/không>
 - UI: <Window/Popup/không>
 - Điều kiện unlock: <mô tả>
-- Postman collection từ BE: <có (file kèm)/chưa có>
+- Postman collection từ BE: <có/chưa có>
 
 ## Checklist tiến trình
-(Chi tiết "làm sao" cho mỗi bước xem trong skill `update-feature`, không lặp lại ở đây — bỏ dòng nào không áp dụng cho feature này)
-- [ ] Bước 0.1: Setup root/~Docs/~Fake/README.md
+(Chi tiết "làm sao" cho mỗi bước xem trong skill `update-feature` — bỏ dòng không áp dụng)
+- [ ] Bước 0.1: Setup root/~Docs/~Fake + tạo docs file
 - [ ] Bước 0.2: Đọc docs + xác nhận nguồn còn thiếu
 - [ ] Bước 0.5: Plan Mode approve
-- [ ] Bước 1: Tạo folder theo scope + khởi tạo mục Report
+- [ ] Bước 1: Tạo folder theo scope
 - [ ] Bước 2a: <Name>Service.cs
 - [ ] Bước 2b: <Name>ConfigSO.cs + wiring DesignManager/ConstantDesign (bỏ nếu không có config)
 - [ ] Bước 2c: Window_<Name>.cs + Generate<Name>UI.cs (bỏ nếu không có UI)
@@ -152,17 +180,16 @@ Gộp tổng quan + checklist + API spec + config schema + report vào 1 file, t
 ## Config Schema
 <Cấu trúc JSON config + mapping sang field C# — chỉ có mục này nếu có `<Name>ConfigSO`>
 
-## Mô tả feature
-<Tóm tắt feature này làm gì, đối tượng/điều kiện unlock, luồng chính — lấy từ mục "Tổng quan"/"API Spec", KHÔNG tự suy đoán thêm ngoài scope đã xác nhận ở Bước 0.4>
-
 ## Changelog
-- <YYYY-MM-DD>: <mô tả ngắn việc đã làm trong lần gọi này (bước nào, file nào)>
+| Date & Time | Author | Summary |
+|---|---|---|
+| <YYYY-MM-DD HH:MM> | Claude | <Mô tả ngắn: bước nào, file nào, thay đổi gì> |
 
-## Tiến độ
-<Done N/M bước — xem chi tiết ở "Checklist tiến trình" phía trên>
+## Current State
+WIP — <liệt kê những gì đã làm, những gì còn Pending>
 
 ## Phần chưa làm
-<Liệt kê mục Pending còn lại trong checklist, kèm lý do nếu biết (chờ BE, chờ user quyết định...)>
+<Mục Pending còn lại trong checklist, kèm lý do nếu biết (chờ BE, chờ user...)>
 
 ## Danh sách function
 ### Scripts/<Name>Service.cs
@@ -178,21 +205,24 @@ Gộp tổng quan + checklist + API spec + config schema + report vào 1 file, t
 - `MethodName()` — <endpoint gọi tới, method HTTP>
 
 ## Bugs
-- [<YYYY-MM-DD>] [Open] <mô tả bug, file/dòng liên quan, đang làm bước nào> — <lý do chưa fix nếu biết, ví dụ "chờ BE"/"chờ user quyết định">
+- [<YYYY-MM-DD>] [Open] <mô tả bug, file/dòng liên quan, đang làm bước nào> — <lý do chưa fix>
 - [<YYYY-MM-DD>] [Fixed] <mô tả bug, cách fix> (ngày = ngày fix)
+
+## Notes
+<Ràng buộc quan trọng, workaround, quyết định thiết kế không hiển nhiên — bỏ mục nếu không có>
 ```
 
-Xoá mục/dòng không áp dụng. Tick `[x]` checklist ngay khi xong. Mục "API Spec" dựa trên Postman collection chung thật (lọc theo feature, không đoán field), đối chiếu Swagger khi thiếu chi tiết.
+Xoá mục/dòng không áp dụng. Tick `[x]` checklist ngay khi xong. Mục "API Spec" dựa trên Postman collection chung thật (lọc theo feature, không đoán field).
 
-Từ "Mô tả feature" trở xuống là log sống, cập nhật liên tục mỗi lần gọi — khác mục "Tổng kết" (do `end-feature` ghi, ghi đè mỗi lần). Cập nhật ngay khi có phát sinh: xong việc → thêm `Changelog`; thêm/đổi method → cập nhật `Danh sách function` (chỉ liệt kê method đã viết thật); scope đổi → cập nhật `Mô tả feature`; phát hiện bug → thêm dòng `Bugs` `[<ngày>] [Open]`; fix (luôn hoặc sau) → sửa tại chỗ thành `[<ngày fix>] [Fixed]` (đổi cả ngày, không tạo dòng mới). Không tự khai đã fix/Done khi chưa verify.
+File là log sống, cập nhật liên tục mỗi lần gọi. Cập nhật ngay khi có phát sinh: xong việc → thêm dòng `Changelog` + tick checklist; thêm/đổi method → cập nhật `Danh sách function` (chỉ liệt kê method đã viết thật); scope đổi → cập nhật `Overview`; phát hiện bug → thêm dòng `Bugs` `[<ngày>] [Open]`; fix → sửa tại chỗ thành `[<ngày fix>] [Fixed]`. Không tự khai đã fix/Done khi chưa verify.
 
 ### Nội dung `Editor/~Docs/`
-- **Không đặt Postman collection ở đây** — đọc chung từ `Assets/Features/Backend/postman/VNBoomTank.postman_collection.json` (lọc theo feature). Chưa có endpoint → ghi "chưa có trong collection chung" ở mục "API Spec", không tự bịa.
+- **Không đặt Postman collection ở đây** — đọc chung từ `Assets/Features/Backend/postman/VNBoomTank.postman_collection.json` (lọc theo feature). Chưa có endpoint → ghi "chưa có trong collection chung" ở mục "API Spec" trong `docs/Features/<Name>.md`, không tự bịa.
 - `<Name>.docx` (design doc khác nếu có): giữ nguyên không sửa.
 
 ### Nội dung `Editor/~Fake/`
 - Ảnh mockup từ art (Figma/PNG/JPG) — reference khi viết `Window_<Name>.cs` (2c) và dựng prefab (3.2), KHÔNG phải sprite thật.
-- Giữ nguyên file gốc, không chỉnh sửa/crop. Chưa có mockup → ghi rõ trong README, không tự vẽ.
+- Giữ nguyên file gốc, không chỉnh sửa/crop. Chưa có mockup → ghi rõ trong `docs/Features/<Name>.md`, không tự vẽ.
 - Unity tự sinh `.meta` bình thường (xem Bước 0.1) — chỉ tránh copy kèm `.meta` cũ để không trùng GUID.
 
 ## Bước 2 — Code Claude viết được trực tiếp (an toàn, review qua diff)
@@ -341,9 +371,9 @@ Code C# thuần, Claude sửa trực tiếp bằng Edit:
   ```csharp
   public const string <Name>Config = "<name>_config.json";
   ```
-  Cảnh báo user: dòng này sẽ bị xoá ở lần sync kế tiếp nếu server vẫn chưa trả key → lỗi compile lại. Ghi chú vào `Editor/README.md`.
+  Cảnh báo user: dòng này sẽ bị xoá ở lần sync kế tiếp nếu server vẫn chưa trả key → lỗi compile lại. Ghi chú vào `docs/Features/<Name>.md` (mục Notes).
 
-Xong 2b.1–2b.4 → cập nhật mục "Config Schema" trong `Editor/README.md`.
+Xong 2b.1–2b.4 → cập nhật mục "Config Schema" trong `docs/Features/<Name>.md`.
 
 ### 2c. `Scripts/UI/Window_<Name>.cs` + Prefab UI (BaseUIGroup)
 
@@ -351,7 +381,7 @@ Prefab UI có nhiều GameObject/component lồng nhau — KHÔNG viết tay YAM
 
 #### 2c.1 — Thiết kế hierarchy UI (trước khi viết code)
 
-Dựa trên `Editor/README.md` ("Tổng quan"/"API Spec") và mockup `Editor/~Fake/` (nếu có) → lên danh sách khối UI (title/list/nút/input), tên theo convention (`btnXxx`/`txtXxx`/`imgXxx`/`listXxx` — xem `Window_School.cs`), nhóm `[FoldoutGroup]` hợp lý. Chưa có mockup → thiết kế tối giản theo docs, không tự sáng tác thêm chức năng ngoài scope 0.4.
+Dựa trên `docs/Features/<Name>.md` ("Overview"/"API Spec") và mockup `Editor/~Fake/` (nếu có) → lên danh sách khối UI (title/list/nút/input), tên theo convention (`btnXxx`/`txtXxx`/`imgXxx`/`listXxx` — xem `Window_School.cs`), nhóm `[FoldoutGroup]` hợp lý. Chưa có mockup → thiết kế tối giản theo docs, không tự sáng tác thêm chức năng ngoài scope 0.4.
 
 #### 2c.2 — `Window_<Name>.cs`
 
@@ -519,7 +549,7 @@ namespace Networks.API.Responses
 }
 ```
 
-Xong `APIClient.<Name>.cs` → cập nhật mục "API Spec" trong `Editor/README.md`: endpoint đã implement, đánh dấu endpoint BE có mà client chưa dùng hoặc ngược lại.
+Xong `APIClient.<Name>.cs` → cập nhật mục "API Spec" trong `docs/Features/<Name>.md`: endpoint đã implement, đánh dấu endpoint BE có mà client chưa dùng hoặc ngược lại.
 
 ## Bước 3 — Việc cần user thao tác trong Unity Editor
 
@@ -586,13 +616,14 @@ Resume → xem Bước -1 để nhảy đúng điểm Pending. Danh sách dướ
 7. 3.4 → 3.5 — đăng ký `APIManager` + `MainMenuController`.
 8. Cập nhật "API Spec"/"Config Schema", gợi ý `unity-convention-check` + `unity-localization` (nếu có UI đa ngôn ngữ).
 
-Xuyên suốt: xong việc/thêm method/phát hiện bug → cập nhật ngay mục Report trong `Editor/README.md`.
+Xuyên suốt: xong việc/thêm method/phát hiện bug → cập nhật ngay `docs/Features/<Name>.md` (Changelog, checklist, Danh sách function, Bugs, Current State).
 
 ## Quy tắc chung
 - Gọi lại nhiều lần cho 1 feature: luôn kiểm tra checklist + Report trước (Bước -1), không hỏi lại, không ghi đè, không lặp bước Done.
-- Report là log sống, cập nhật ngay khi phát sinh — không khai đã fix/Done khi chưa verify.
+- `docs/Features/<Name>.md` là log sống, cập nhật ngay khi phát sinh — không khai đã fix/Done khi chưa verify.
 - Trước khi code (Bước 1+) lần đầu: PHẢI qua Bước 0.5 (`ExitPlanMode`), dù feature nhỏ. Chỉ approve **1 lần cho toàn bộ kiến trúc** — resume tiếp phần đã approve thì code thẳng; chỉ lặp 0.5 khi phát sinh quyết định kiến trúc MỚI.
 - Không tự sửa `.asset`/YAML nhị phân trừ khi user xác nhận. Ngoại lệ: `SO/<Name>ConfigSO.asset` theo đúng quy trình 3.1 (GUID đọc thật, không bịa) — không áp dụng asset khác.
 - Không tự bịa điều kiện unlock hay cấu trúc JSON config — hỏi user/lấy từ tài liệu nếu chưa rõ.
 - **API/Request/Response (2d): tuyệt đối không bịa** khi thiếu docs/Postman **hoặc** thiếu user đồng ý — thiếu 1 trong 2 là dừng (chi tiết ở đầu 2d). Gate riêng, tách biệt Plan Mode 0.5.
 - Viết xong function mới → liệt kê test case (happy path + edge case), hỏi có muốn tạo Editor Tool/Inspector Button test nhanh không.
+- Mỗi lần gọi có tiến triển thực sự → cập nhật `docs/Features/<Name>.md`. Không skip dù feature nhỏ.
