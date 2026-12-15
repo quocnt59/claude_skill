@@ -1,16 +1,16 @@
 ---
-name: fake-data
-description: Apply Optimistic UI / Fake Reward pattern to a service method. Finds API claim methods in a feature's Service file, extracts predicted reward data from DesignSO, restructures the async flow to show fake rewards immediately, then verifies against real API response. Slash-command: `/fake-data [FeatureName] [ServiceFile.cs]`
+name: fake-response
+description: Apply Optimistic UI / Fake Response pattern to a service method. Finds API claim methods in a feature's Service file, extracts predicted reward data from DesignSO, restructures the async flow to show fake rewards immediately, then verifies against real API response. Slash-command: `/fake-response [FeatureName] [ServiceFile.cs]`
 version: 1.0.0
 ---
 
-# Fake Data — Optimistic UI Pattern (bombtank_rework)
+# Fake Response — Optimistic UI Pattern (bombtank_rework)
 
 Áp dụng Optimistic UI cho các hàm claim reward trong một `*Service.cs`: hiển thị phần thưởng giả (từ DesignSO) ngay lập tức, sau đó await API, so sánh kết quả và thông báo nếu lệch.
 
 ## Cú pháp slash command
 
-`/fake-data [FeatureName] [ServiceFile.cs]`
+`/fake-response [FeatureName] [ServiceFile.cs]`
 
 - `FeatureName`: tên feature (ví dụ `Vip`, `Quest`, `BattlePass`).
 - `ServiceFile.cs`: đường dẫn tới file Service (ví dụ `Assets/Features/Vip/Scripts/VipService.cs`). Có thể bỏ qua nếu rõ từ ngữ cảnh.
@@ -19,6 +19,7 @@ version: 1.0.0
 
 ## Bước 0 — Xác định target
 
+0. Đọc checklist `Docs/Features/FakeResponse.md` để biết API nào đã làm / chưa làm và các ghi chú riêng (fake source, optimistic state, bug sync resource).
 1. Lấy `FeatureName` và `ServiceFile` từ args hoặc ngữ cảnh hội thoại.
 2. Đọc `ServiceFile.cs` để tìm tất cả hàm `public async void` có call API và invoke callback reward (pattern: `onRewarded?.Invoke`, `onComplete?.Invoke`, hoặc tương tự).
 3. Tìm DesignSO tương ứng — thường là `DesignManager.Instance.<featureNameCamelCase>Config`, đọc SO đó để hiểu struct reward (fields `daily_rewards`, `rewards`, `points`, v.v.).
@@ -35,7 +36,7 @@ Với mỗi hàm được chọn, xác định:
 |---|---|
 | **Tên method** | Từ file Service |
 | **Callback signature** | `Action<T>` của `onRewarded` / `onComplete` |
-| **Fake data source** | Field trong DesignSO struct tương ứng VIP level / quest id / v.v. |
+| **Fake response source** | Field trong DesignSO struct tương ứng VIP level / quest id / v.v. |
 | **Optimistic local state** | Field trong `_data` cần set ngay (ví dụ `claimed_today = true`) |
 | **Revert on fail** | Field đó reset về giá trị ban đầu khi API fail |
 | **Guard flag name** | `_isClaiming<ActionName>` (ví dụ `_isClaimingDailyReward`) |
@@ -59,19 +60,19 @@ _isClaiming<ActionName> = false;
 
 ---
 
-## Bước 3 — Tạo `BuildFakeData<MethodName>`
+## Bước 3 — Tạo `BuildFakeResponse<MethodName>`
 
-Tách logic build fake data thành private method riêng (đặt gần các hàm Claim):
+Tách logic build fake response thành private method riêng (đặt gần các hàm Claim):
 
 ```csharp
 /// <summary>Builds predicted <description> from DesignSO for optimistic UI.</summary>
 /// <param name="<key>">Lookup key (level / id / etc.).</param>
 /// <returns><Return type description></returns>
-private <ReturnType> BuildFakeData<MethodName>(<KeyType> <key>)
+private <ReturnType> BuildFakeResponse<MethodName>(<KeyType> <key>)
 {
-    AppLogger.Log($"[<ClassName>][BuildFakeData<MethodName>] <key>={<key>}");
+    AppLogger.Log($"[<ClassName>][BuildFakeResponse<MethodName>] <key>={<key>}");
     var config = DesignManager.Instance.<configField>.GetLevel(<key>); // hoặc GetById / v.v.
-    // ... build và return fake data từ config
+    // ... build và return fake response từ config
 }
 ```
 
@@ -101,11 +102,11 @@ if (_isClaiming<ActionName>) return;          // double-tap guard
 _isClaiming<ActionName> = true;
 try
 {
-    var fakeData = BuildFakeData<MethodName>(<key>);
+    var fakeResponse = BuildFakeResponse<MethodName>(<key>);
 
     // --- OPTIMISTIC ---
     if (_data?.<localStateField> != null) _data.<localStateField>.<flag> = true;
-    onRewarded?.Invoke(fakeData.<Count> > 0 ? fakeData : null);  // invoke ngay
+    onRewarded?.Invoke(fakeResponse.<Count> > 0 ? fakeResponse : null);  // invoke ngay
 
     // --- API ---
     var resp = await APIManager.Instance.<Feature>.<ApiMethod>();
@@ -114,10 +115,10 @@ try
         // cập nhật _data từ resp
         await GetState();
 
-        // build realData từ resp
-        var realData = ...;
+        // build realResponse từ resp
+        var realResponse = ...;
 
-        if (!OptimisticRewardHelper.CompareRewards(fakeData, realData))
+        if (!OptimisticRewardHelper.CompareRewards(fakeResponse, realResponse))
             OptimisticRewardHelper.ShowMismatchNotification("<FeatureMethod>");
 
         onApiSuccess?.Invoke();
@@ -188,4 +189,5 @@ Sau khi implement, liệt kê test cases:
 - **Không tự commit** — chỉ implement, không push hay commit khi chưa được yêu cầu rõ ràng.
 - XML doc comment (`/// <summary>`) cho mọi method và field thêm mới — tiếng Anh.
 - Explicit access modifier cho mọi field/method.
-- Sau khi xong, hỏi user có muốn áp dụng cho feature tiếp theo không (theo thứ tự ưu tiên: Quest → LTQ → BattlePass → Achievement).
+- Sau khi xong, tick `[x]` API tương ứng trong checklist `Docs/Features/FakeResponse.md` (mục C1–C3, theo Definition of Done).
+- Hỏi user có muốn áp dụng cho API tiếp theo không — theo thứ tự ưu tiên trong `Docs/Features/FakeResponse.md` (C1 → C2 → C3).

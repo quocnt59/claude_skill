@@ -35,7 +35,7 @@ Dựa vào hành động của user:
 
 | Hành động | Nguồn tham khảo |
 |-----------|----------------|
-| Thêm feature mới | Đọc file docs tại `bombtank_rework/docs/Features/<Name>.md` hoặc `Assets/Features/<Name>/` |
+| Thêm feature mới | Đọc file docs tại `Docs/Features/<Name>.md` hoặc `Assets/Features/<Name>/` |
 | Cập nhật test cases | Đọc doc + code hiện tại, tìm bug/pending/missing trong comments |
 | Xóa group/feature | Chỉ xóa khỏi DATA array + filter button tương ứng |
 | Sync toàn bộ | Scan `Assets/Features/` để tìm feature chưa có trong checklist |
@@ -178,7 +178,7 @@ Label node phải có class `label-text`:
 
 | Nguồn | Loại thông tin |
 |-------|---------------|
-| `bombtank_rework/docs/Features/<Name>.md` | Checklist, bug list, pending items |
+| `Docs/Features/<Name>.md` | Checklist, bug list, pending items |
 | `Assets/Features/<Name>/Scripts/` | Implementation status, TODOs trong code |
 | `Assets/Features/<Name>/Editor/` | Editor tools, admin tools |
 | `Assets/Features/Backend/postman/` | API endpoints, request/response format |

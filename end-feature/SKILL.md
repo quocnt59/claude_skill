@@ -1,12 +1,14 @@
 ---
 name: end-feature
 description: This skill should be used when the user asks to "/end-feature", "kết thúc feature", "tổng kết feature", "sumup feature", "hoàn thành feature", or wants to wrap up work on a Feature scaffolded by the `update-feature` skill — summarizing everything done into mục "Tổng kết" của `Editor/README.md`, running `unity-convention-check`, and running `/code-review` on the whole feature. Slash-command syntax is strict: `/end-feature [Name]`, e.g. `/end-feature [School]`.
-version: 1.0.0
+version: 1.1.0
 ---
 
 # End Feature Sumup (bombtank_rework)
 
 Companion của `update-feature`. Tổng kết 1 phiên (hoặc toàn bộ) làm việc cho Feature dưới `Assets/Features/<Name>/` — viết snapshot vào mục **"Tổng kết"** trong `Editor/README.md` (file duy nhất, không tạo file mới), chạy convention check và `/code-review` toàn feature.
+
+**Vị trí trong mô hình Spec-Driven (Specify→Clarify→Plan→Checklist→Tasks→Analyze→Test→Implement→Converge, xem `update-feature`):** skill này là bản **Converge (bước 9) mở rộng** — `update-feature` tự chạy Converge ngắn ở Bước 3.6 mỗi lần gọi (so code vs Docs, lặp lại Bước 2 nếu thiếu); `end-feature` là Converge **sâu hơn + tường minh hơn**, gọi tay khi muốn chốt hẳn 1 giai đoạn: ngoài so code-vs-docs (Bước 1-2 dưới) còn chạy thêm `unity-convention-check` (Bước 3) và `/code-review` toàn feature (Bước 4) — 2 việc Bước 3.6 của `update-feature` không làm.
 
 "Tổng kết" là **snapshot tại thời điểm gọi** — ghi đè mỗi lần. Các mục khác (Checklist, Mô tả feature, Changelog, Danh sách function, Bugs) là doc sống do `update-feature` quản lý — skill này chỉ đọc, không sửa (trừ Bước 5, sync lại checklist lỗi thời).
 

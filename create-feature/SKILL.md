@@ -1,12 +1,14 @@
 ---
 name: create-feature
 description: This skill should be used when the user asks to "/create-feature", "tạo folder feature", "tạo khung feature", "scaffold folder cho feature", or wants ONLY the placeholder folder structure created under Assets/Features/<Name>/ — no scope questions, no Plan Mode, no code. Slash-command syntax is strict: `/create-feature [Name]`, e.g. `/create-feature [School]`. Companion of `update-feature` (which does the real scaffolding/code afterward).
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Create Feature Placeholder (bombtank_rework)
 
 Tạo bộ khung **folder placeholder rỗng** cho 1 Feature mới dưới `bombtank_rework/Assets/Features/<Name>/`, rồi **dừng lại ngay** — KHÔNG hỏi scope (network/config/UI/unlock), KHÔNG vào Plan Mode, KHÔNG viết bất kỳ file `.cs` nào. Đây là bản rút gọn của `update-feature` (dùng khi user chỉ muốn có sẵn folder để tự làm tay, hoặc để chạy `update-feature` sau ở 1 session khác).
+
+**Vị trí trong mô hình Spec-Driven (Specify→Clarify→Plan→Checklist→Tasks→Analyze→Test→Implement→Converge, xem `update-feature`):** skill này nằm **TRƯỚC bước 1 Specify**, chỉ dựng chỗ đứng (folder rỗng) — không thuộc 9 bước nào cả, không có gate Checklist/Analyze. Toàn bộ 9 bước (kể cả 0.6 Checklist/1.5 Analyze/3.6 Converge) chạy trong `update-feature`, gọi sau khi `create-feature` xong.
 
 ## Cú pháp gọi lệnh (bắt buộc khi dùng slash command)
 
